@@ -1,0 +1,263 @@
+{
+  "mit": [
+    {
+      "file": "mit-1.webp",
+      "caption": "Главный кампус",
+      "source": "https://commons.wikimedia.org/wiki/File:MIT_Main_Campus_aerial.jpg",
+      "author": "Nick Allen",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "mit-2.webp",
+      "caption": "Stata Center",
+      "source": "https://commons.wikimedia.org/wiki/File:Ray_and_Maria_Stata_Center_%28MIT%29.JPG",
+      "author": "Lucy Li",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "file": "mit-3.webp",
+      "caption": "Kresge Auditorium",
+      "source": "https://commons.wikimedia.org/wiki/File:Kresge_Auditorium_-_Side_-_MIT_%2854960889209%29.jpg",
+      "author": "ajay_suresh",
+      "license": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  "oxford": [
+    {
+      "file": "oxford-1.webp",
+      "caption": "Tom Quad, Christ Church",
+      "source": "https://commons.wikimedia.org/wiki/File:Tom_Quad%2C_Christ_Church%2C_Oxford.jpg",
+      "author": "Dmitry Djouce",
+      "license": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    {
+      "file": "oxford-2.webp",
+      "caption": "Sheldonian Theatre",
+      "source": "https://commons.wikimedia.org/wiki/File:Sheldonian_Theatre_Oxford_2023_02.jpg",
+      "author": "Julian Herzog ( Website )",
+      "license": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "file": "oxford-3.webp",
+      "caption": "Библиотека Бодли",
+      "source": "https://commons.wikimedia.org/wiki/File:Duke_Humfrey%27s_Library_Interior_5%2C_Bodleian_Library%2C_Oxford%2C_UK_-_Diliff.jpg",
+      "author": "Diliff",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  ],
+  "toronto": [
+    {
+      "file": "toronto-1.webp",
+      "caption": "Trinity College",
+      "source": "https://commons.wikimedia.org/wiki/File:Trinity_College_building_DSCF8444.jpg",
+      "author": "R Prazeres",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "toronto-2.webp",
+      "caption": "Двор Sir Daniel Wilson",
+      "source": "https://commons.wikimedia.org/wiki/File:Sir_Daniel_Wilson_Quadrangle_-_St._George_Campus%2C_Toronto%2C_Canada.jpg",
+      "author": "Victoria Heath vheath",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "file": "toronto-3.webp",
+      "caption": "Библиотека Robarts",
+      "source": "https://commons.wikimedia.org/wiki/File:Robarts_Research_Library%2C_Toronto.jpg",
+      "author": "Maksim Sokolov (Maxergon)",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "cornell": [
+    {
+      "file": "cornell-1.webp",
+      "caption": "Arts Quad",
+      "source": "https://commons.wikimedia.org/wiki/File:Cornell_University_arts_quad.JPG",
+      "author": "Eustress",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "cornell-2.webp",
+      "caption": "Ho Plaza и Sage Hall",
+      "source": "https://commons.wikimedia.org/wiki/File:Cornell_University%2C_Ho_Plaza_and_Sage_Hall.jpg",
+      "author": "sach1tb",
+      "license": "https://creativecommons.org/licenses/by-sa/2.0/"
+    }
+  ],
+  "eth": [
+    {
+      "file": "eth-1.webp",
+      "caption": "Главное здание ETH",
+      "source": "https://commons.wikimedia.org/wiki/File:ETH_Z%C3%BCrich_-_Hauptgeb%C3%A4ude_-_Unispital_2012-07-30_07-57-03_ShiftN.jpg",
+      "author": "Roland zh",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    {
+      "file": "eth-2.webp",
+      "caption": "Кампус вечером",
+      "source": "https://commons.wikimedia.org/wiki/File:ETH_Z%C3%BCrich_am_Abend.jpg",
+      "author": "ETH-Bibliothek",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "nus": [
+    {
+      "file": "nus-1.webp",
+      "caption": "University Hall",
+      "source": "https://commons.wikimedia.org/wiki/File:University_Hall%2C_National_University_of_Singapore%2C_February_2020.jpg",
+      "author": "Joshua Rommel Hayag Vargas",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "nus-2.webp",
+      "caption": "University Town",
+      "source": "https://commons.wikimedia.org/wiki/File:University_Town%2C_National_University_of_Singapore%2C_February_2020_%282%29.jpg",
+      "author": "Joshua Rommel Hayag Vargas",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "melbourne": [
+    {
+      "file": "melbourne-2.webp",
+      "caption": "Arts West",
+      "source": "https://commons.wikimedia.org/wiki/File:Arts_West%2C_University_of_Melbourne.jpg",
+      "author": "a.canvas.of.light",
+      "license": "https://creativecommons.org/licenses/by/2.0/"
+    },
+    {
+      "file": "melbourne-1.webp",
+      "caption": "Old Arts Building",
+      "source": "https://commons.wikimedia.org/wiki/File:University_of_Melbourne%2C_Old_Arts_Building.jpg",
+      "author": "Автор неизвестен",
+      "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ],
+  "tum": [
+    {
+      "file": "tum-1.webp",
+      "caption": "Главный кампус",
+      "source": "https://commons.wikimedia.org/wiki/File:M%C3%BCnchen_-_TU_M%C3%BCnchen_%28Luftbild%29.jpg",
+      "author": "Maximilian Dörrbecker ( Chumwa )",
+      "license": "https://creativecommons.org/licenses/by-sa/2.5/"
+    },
+    {
+      "file": "tum-2.webp",
+      "caption": "Комплекс в Гархинге",
+      "source": "https://commons.wikimedia.org/wiki/File:MI-Geb%C3%A4ude_der_TU_M%C3%BCnchen_Magistrale2.JPG",
+      "author": "TobiasK",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "bologna": [
+    {
+      "file": "bologna-1.webp",
+      "caption": "Archiginnasio",
+      "source": "https://commons.wikimedia.org/wiki/File:Archiginnasio_ora_blu_Bologna.jpg",
+      "author": "Wwikiwalter",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "bologna-2.webp",
+      "caption": "Двор San Giovanni in Monte",
+      "source": "https://commons.wikimedia.org/wiki/File:Edifici_Distretto_Navile.jpg",
+      "author": "Mattia Barci",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "tokyo": [
+    {
+      "file": "tokyo-1.webp",
+      "caption": "Yasuda Auditorium",
+      "source": "https://commons.wikimedia.org/wiki/File:2024_Yasuda_Auditorium_-_Tokyo_University.jpg",
+      "author": "Kakidai",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "tokyo-2.webp",
+      "caption": "Главная библиотека",
+      "source": "https://commons.wikimedia.org/wiki/File:%E6%9D%B1%E4%BA%AC%E5%A4%A7%E5%AD%A6%E7%B7%8F%E5%90%88%E5%9B%B3%E6%9B%B8%E9%A4%A8%E5%A4%96%E8%A6%B3.jpg",
+      "author": "末広橋",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "yonsei": [
+    {
+      "file": "yonsei-1.webp",
+      "caption": "Underwood Hall",
+      "source": "https://commons.wikimedia.org/wiki/File:Underwood_Hall_Front.jpg",
+      "author": "Tungdangthanh",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "yonsei-2.webp",
+      "caption": "Stimson Hall",
+      "source": "https://commons.wikimedia.org/wiki/File:Stimson_Front.jpg",
+      "author": "Tungdangthanh",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  ],
+  "delft": [
+    {
+      "file": "delft-1.webp",
+      "caption": "Mekelpark",
+      "source": "https://commons.wikimedia.org/wiki/File:TU_Delft_Mekelpark.jpg",
+      "author": "Przemyslaw Pawelczak",
+      "license": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    {
+      "file": "delft-2.webp",
+      "caption": "Главная библиотека",
+      "source": "https://commons.wikimedia.org/wiki/File:TU-Delft-Bibl-1.jpg",
+      "author": "Nol Aders",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  ],
+  "aalto": [
+    {
+      "file": "aalto-1.webp",
+      "caption": "Кампус Отаниеми",
+      "source": "https://commons.wikimedia.org/wiki/File:Aalto_yliopisto_Otaniemi_2018.jpg",
+      "author": "Aatu Dorochenko",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "aalto-2.webp",
+      "caption": "Аудитория Алвара Аалто",
+      "source": "https://commons.wikimedia.org/wiki/File:Helsinki_University_of_Technology_auditorium.jpg",
+      "author": "J-P Kärnä",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  ],
+  "masaryk": [
+    {
+      "file": "masaryk-1.webp",
+      "caption": "Кампус Бохунице",
+      "source": "https://commons.wikimedia.org/wiki/File:Masaryk_University_Campus_Brno.jpg",
+      "author": "Aleš Ležatka",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "masaryk-2.webp",
+      "caption": "Корпуса кампуса",
+      "source": "https://commons.wikimedia.org/wiki/File:Brno_-_Masaryk_University_Campus_I.jpg",
+      "author": "Millenium187",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  ],
+  "utm": [
+    {
+      "file": "utm-1.webp",
+      "caption": "UTMSPACE, Skudai",
+      "source": "https://commons.wikimedia.org/wiki/File:UTMSPACE.jpg",
+      "author": "Chongkian",
+      "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    },
+    {
+      "file": "utm-2.webp",
+      "caption": "Мечеть Султана Исмаила",
+      "source": "https://commons.wikimedia.org/wiki/File:Masjid_UTM.jpg",
+      "author": "Emrank",
+      "license": "https://creativecommons.org/licenses/by/2.0/"
+    }
+  ]
+}

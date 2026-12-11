@@ -1,0 +1,111 @@
+import { useDeferredValue, useState } from 'react';
+import { ArrowUpRight, Bookmark, CalendarDays, MapPin, Search } from 'lucide-react';
+import { m } from 'framer-motion';
+import { fields, formats, eligible, dateLabel, opportunities, opportunityStatus, opportunityTypes, rankMatches } from '../data/platform';
+import { matches } from './ui';
+import { Empty, Intro, Sections, SelectField } from './platform-ui';
+
+const initialFilters = {query:'',type:'',age:'',country:'',field:'',format:'',deadline:''};
+const countries = [...new Set(opportunities.map(item=>item.country))].sort((a,b)=>a.localeCompare(b,'ru'));
+
+export function OpportunityStatus({item}) {
+  const {days, fresh, closing, closed} = opportunityStatus(item);
+  return <span className="op-status">
+    {fresh && !closed && <span className="status-new">Новое</span>}
+    {closing && <span className="status-soon">{days === 0 ? 'Последний день' : `Осталось ${days} дн.`}</span>}
+    {closed && <span>Приём завершён</span>}
+  </span>;
+}
+
+function Save({saved,onClick}) {
+  return <button type="button" className="icon-btn save-op" aria-pressed={saved}
+    aria-label={saved ? 'Убрать из избранного' : 'Сохранить возможность'} onClick={onClick}>
+    <Bookmark size={17} fill={saved ? 'currentColor' : 'none'}/>
+  </button>;
+}
+
+function OpportunityCard({item,saved,onSave,onOpen}) {
+  return <m.article className="op-card glass" data-spotlight whileHover={{y:-2}} transition={{duration:.16}}>
+    <div className="op-card-top"><span className="eyebrow">{opportunityTypes[item.type]}</span><Save saved={saved} onClick={onSave}/></div>
+    <button className="op-title" onClick={onOpen}><h3>{item.title}</h3><ArrowUpRight size={17}/></button>
+    <p>{item.summary}</p>
+    <div className="tag-list">{item.areas.map(area=><span className="tag" key={area}>{fields[area]}</span>)}</div>
+    <div className="op-card-meta"><span><MapPin size={14}/>{item.country} · {formats[item.format]}</span><span>{item.minAge}–{item.maxAge} лет</span></div>
+    <div className="op-card-bottom"><span><CalendarDays size={15}/>{dateLabel(item.deadline)}</span><OpportunityStatus item={item}/></div>
+  </m.article>;
+}
+
+export function Opportunities({initialTab,workspace,onSave,onOpen,onPortfolio,onArchive}) {
+  const [tab,setTab] = useState(initialTab ?? 'all');
+  const [filters,setFilters] = useState(initialFilters);
+  const query = useDeferredValue(filters.query);
+  const age = filters.age || (tab === 'for-you' ? workspace.profile.age : '');
+  const recommended = rankMatches(opportunities.filter(item=>!opportunityStatus(item).closed),workspace.profile);
+  const source = tab==='for-you' ? recommended : opportunities;
+  const items = source.filter(item=>{
+    const status = opportunityStatus(item);
+    return (tab !== 'saved' || workspace.saved.includes(item.id))
+      && (tab !== 'new' || status.fresh && !status.closed)
+      && eligible(item,age)
+      && (!filters.type || filters.type === item.type)
+      && (!filters.country || filters.country === item.country)
+      && (!filters.field || item.areas.includes(filters.field))
+      && (!filters.format || filters.format === item.format)
+      && (!filters.deadline || filters.deadline === 'closing' && status.closing || filters.deadline === 'active' && !status.closed || filters.deadline === 'closed' && status.closed)
+      && matches(query,item.title,item.summary,item.country,opportunityTypes[item.type],...item.areas.map(area=>fields[area]));
+  });
+  const shown = tab === 'for-you' ? items : [...items].sort((a,b)=>{
+    const aStatus = opportunityStatus(a);
+    const bStatus = opportunityStatus(b);
+    return Number(aStatus.closed)-Number(bStatus.closed) || a.deadline.localeCompare(b.deadline);
+  });
+  function change(key,value) { setFilters(previous=>({...previous,[key]:value})); }
+  const noProfile = tab==='for-you' && !workspace.profile.interests.length && !workspace.profile.skills.length;
+
+  return <div className="platform-page">
+    <Intro label="Opportunities" title="Возможности" description="Найдите программы, стажировки и соревнования, которые подходят вашим целям."
+      aside={<button className="button secondary" onClick={onArchive}>Каталог олимпиад <ArrowUpRight size={16}/></button>}/>
+    <div className="section-toolbar">
+      <Sections group="opportunity-tab" label="Подборки возможностей" value={tab} onChange={setTab}
+        tabs={ [['all','Все'],['for-you','Для меня'],['new','Новые'],['saved',`Избранное · ${workspace.saved.length}`]] }/>
+      <span className="platform-note">Тестовая подборка · все записи — демопримеры</span>
+    </div>
+    <div className="op-filters glass">
+      <label className="filter-search"><Search size={17}/><input type="search" aria-label="Поиск возможностей" placeholder="Поиск по названию, теме или стране" value={filters.query} onChange={event=>change('query',event.target.value)}/></label>
+      <SelectField label="Тип" value={filters.type} onChange={value=>change('type',value)} options={ [['','Любой'],...Object.entries(opportunityTypes)] }/>
+      <label className="platform-field"><span>Возраст</span><input type="number" aria-label="Возраст" min="12" max="99" placeholder={tab==='for-you' && workspace.profile.age || 'Любой'} value={filters.age} onChange={event=>change('age',event.target.value)}/></label>
+      <SelectField label="Страна" value={filters.country} onChange={value=>change('country',value)} options={ [['','Все страны'],...countries.map(country=>[country,country])] }/>
+      <SelectField label="Направление" value={filters.field} onChange={value=>change('field',value)} options={ [['','Все'],...Object.entries(fields)] }/>
+      <SelectField label="Формат" value={filters.format} onChange={value=>change('format',value)} options={ [['','Любой'],...Object.entries(formats)] }/>
+      <SelectField label="Дедлайн" value={filters.deadline} onChange={value=>change('deadline',value)} options={ [['','Все даты'],['closing','В ближайшие 14 дней'],['active','Приём открыт'],['closed','Приём завершён']] }/>
+    </div>
+    <div className="results-caption"><span aria-live="polite">{filters.query !== query ? 'Поиск…' : `Найдено ${shown.length}`}</span>
+      {Object.values(filters).some(Boolean) && <button className="text-link" onClick={()=>setFilters(initialFilters)}>Сбросить фильтры</button>}
+    </div>
+    {shown.length ? <div className="op-grid">{shown.map(item=><OpportunityCard key={item.id} item={item} saved={workspace.saved.includes(item.id)}
+      onSave={()=>onSave(item.id)} onOpen={()=>onOpen('opportunity',item.id)}/>)}</div>
+      : <Empty title={noProfile ? 'Добавьте интересы в профиль' : tab==='saved' && !workspace.saved.length ? 'Избранное пока пусто' : 'Совпадений нет'}
+        text={noProfile ? 'Подборка учитывает возраст, интересы и навыки.' : 'Попробуйте соседнюю подборку или измените фильтры.'}
+        action={noProfile?'Открыть портфолио':'Показать все'} onAction={noProfile?onPortfolio:()=>{setTab('all');setFilters(initialFilters);}}/>}
+  </div>;
+}
+
+export function OpportunityDetail({item,saved,onSave,onOpen}) {
+  const {days,closed} = opportunityStatus(item);
+  return <>
+    <div className="eyebrow detail-kicker">{opportunityTypes[item.type]} · Демо-пример</div>
+    <div className="detail-title-row"><h2 id="dialog-title">{item.title}</h2><Save saved={saved} onClick={onSave}/></div>
+    <p className="dialog-lead">{item.summary}</p>
+    <dl className="platform-metadata">
+      <div><dt>Формат и страна</dt><dd>{formats[item.format]} · {item.country}</dd></div>
+      <div><dt>Возраст</dt><dd>{item.minAge}–{item.maxAge} лет</dd></div>
+      <div><dt>Демо-дедлайн</dt><dd>{dateLabel(item.deadline)}</dd></div>
+    </dl>
+    <div className="op-detail-status"><OpportunityStatus item={item}/>{!closed && days>14 && <span>Открыто · {days} дн. до дедлайна</span>}</div>
+    <section className="detail-section"><h3>Что понадобится</h3><ul className="requirements">{item.requirements.map(requirement=><li key={requirement}>{requirement}</li>)}</ul></section>
+    <section className="detail-section"><h3>Связанные направления</h3><div className="tag-list">
+      {item.areas.map(area=><button className="pill" key={area} onClick={()=>onOpen('career-field',area)}>{fields[area]} <ArrowUpRight size={13}/></button>)}</div></section>
+    <section className="detail-section"><h3>Материалы по теме</h3><p className="muted">Программа и условия смоделированы. Ссылка ведёт на справочный ресурс по теме.</p>
+      <a className="text-link" href={item.url} target="_blank" rel="noreferrer">{item.resource}<ArrowUpRight size={16}/></a></section>
+  </>;
+}

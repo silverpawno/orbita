@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Flame, GraduationCap, ImageIcon, MapPin, Trophy } from 'lucide-react';
 import { fields, majorById } from '../data/majors';
 import { sampleDeadlines } from '../data/awards';
+import { careers } from '../data/platform';
 import { countries, universitiesForMajor } from '../data/universities';
 import campuses from '../data/campuses.json';
 import { ArrowDot, MajorGlyph, campusAsset } from './ui';
@@ -24,6 +25,8 @@ export function MajorDetail({major,onOpen}) {
     <section className="detail-section">
       <h3>Кем можно работать</h3><p className="muted">Примеры профессий и годовых зарплат в USD на разных рынках. Диапазоны демонстрационные.</p>
       <ul className="role-list">{major.roles.map(role=><li key={role.title}><span>{role.title}</span><b>${role.salary} тыс.</b></li>)}</ul>
+      {careers.some(career=>career.majors.includes(major.id)) && <button className="button secondary major-career-link"
+        onClick={()=>onOpen('career-major',major.id)}>Рабочий день и карьерные траектории <ArrowUpRight size={15}/></button>}
     </section>
     <section className="detail-section"><h3>Где учиться</h3>
       <div className="detail-links">{schools.map(university=><UniversityLink key={university.id} university={university} onOpen={onOpen}/>)}</div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { m } from 'framer-motion';
 import {
   ArrowUpRight, AudioLines, BookOpen, Bot, Brain, ChartNoAxesCombined, CodeXml, Coins, Cog, Compass, Dna, Globe2,
   Landmark, Leaf, PanelsTopLeft, PenTool, Rocket, Search, Sigma, Target, X, Zap,
@@ -64,7 +65,7 @@ export function EmptyState({onReset}) {
     <button className="button secondary" onClick={onReset}>Сбросить фильтры</button></div>;
 }
 
-export function Dialog({ children, onClose, onBack, dialogKey, compact }) {
+export function Dialog({ children, onClose, onBack, dialogKey, compact, focusInitial }) {
   const dialogRef = useRef(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -75,18 +76,20 @@ export function Dialog({ children, onClose, onBack, dialogKey, compact }) {
   }, []);
   useEffect(() => {
     dialogRef.current.scrollTop = 0;
-    dialogRef.current.querySelector('.modal-close')?.focus();
-  }, [dialogKey]);
+    const dialog = dialogRef.current;
+    (dialog.querySelector(focusInitial ?? '.modal-close') ?? dialog.querySelector('.modal-close'))?.focus();
+  }, [dialogKey,focusInitial]);
   return <dialog ref={dialogRef} className={'dialog glass ' + (compact ? 'compact' : '')} aria-labelledby="dialog-title"
     onCancel={event => {event.preventDefault(); onClose();}}
+    onKeyDown={event => {if (event.key === 'Escape') {event.preventDefault(); onClose();}}}
     onClick={event => {if (event.target === event.currentTarget) onClose();}}>
-    <div className="dialog-inner" data-spotlight>
+    <m.div className="dialog-inner" data-spotlight initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.15}}>
       <div className="dialog-bar">
         {onBack && <button className="back-link" onClick={onBack}>← Назад</button>}
         <button className="icon-btn modal-close" onClick={onClose} aria-label="Закрыть окно"><X size={19}/></button>
       </div>
-      {children}
-    </div>
+      <m.div key={dialogKey} initial={{opacity:0}} animate={{opacity:1}} transition={{duration:.13}}>{children}</m.div>
+    </m.div>
   </dialog>;
 }
 

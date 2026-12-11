@@ -1,9 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, ChevronDown, CircleUserRound, Compass, Moon, Snowflake, Sun } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, CircleUserRound, Compass, Ghost, Moon, Search, Snowflake, Sun } from 'lucide-react';
 import '@fontsource-variable/manrope';
 import './styles/main.css';
 import './styles/details.css';
+import './styles/platform.css';
+import { AnimatePresence, LazyMotion, MotionConfig, domMax, m } from 'framer-motion';
 import { Avatar, AuthPanel, ProfilePanel } from './components/account';
 import { AtlasHero, Catalog, PageHero, TestCallout, pages } from './components/catalog';
 import { CareerTest, initialTest } from './components/career-test';
@@ -13,21 +15,64 @@ import { awards } from './data/awards';
 import { majorById } from './data/majors';
 import { readLocal,writeLocal } from './data/storage';
 import { universityById } from './data/universities';
+import { careers, opportunities } from './data/platform';
+import { labs } from './data/labs';
+import { toggleValue, useWorkspace } from './data/workspace';
+import { Dashboard, GlobalSearch, PlatformNav, platformNav } from './components/PlatformShell';
+
+const loadOpportunities = () => import('./components/Opportunities');
+const loadLabs = () => import('./components/ExperienceLab');
+const loadCareers = () => import('./components/CareerExplorer');
+const loadPortfolio = () => import('./components/Portfolio');
+const lazyView = (load, name) => lazy(()=>load().then(module=>({default:module[name]})));
+const Opportunities = lazyView(loadOpportunities,'Opportunities');
+const OpportunityDetail = lazyView(loadOpportunities,'OpportunityDetail');
+const Experiences = lazyView(loadLabs,'Experiences');
+const LabDetail = lazyView(loadLabs,'LabDetail');
+const RunDetail = lazyView(loadLabs,'RunDetail');
+const CareerExplorer = lazyView(loadCareers,'CareerExplorer');
+const CareerChooser = lazyView(loadCareers,'CareerChooser');
+const CareerDetail = lazyView(loadCareers,'CareerDetail');
+const CareerComparison = lazyView(loadCareers,'CareerComparison');
+const Portfolio = lazyView(loadPortfolio,'Portfolio');
+const PortfolioPreview = lazyView(loadPortfolio,'PortfolioPreview');
+
+const sitePages = new Set([...Object.keys(pages),...platformNav.map(([id])=>id)]);
+const catalogPages = ['majors','universities','awards'];
+const findCareer = id => careers.find(career=>career.id===id);
+const findLab = id => labs.find(lab=>lab.id===id);
+
+function Loading({dialog = false}) {
+  const Heading = dialog?'h2':'h1';
+  return <div className="platform-loading glass" role="status" aria-busy="true">
+    <Heading id={dialog?'dialog-title':undefined}>Загружается…</Heading><span/><span/>
+  </div>;
+}
 
 const themes = {
   dark:{label:'Тёмная',icon:Moon},
   light:{label:'Светлая',icon:Sun},
   winter:{label:'Новый год',icon:Snowflake},
-  halloween:{label:'Хэллоуин',icon:Pumpkin},
+  halloween:{label:'Хэллоуин',icon:Ghost},
 };
-function Pumpkin({size = 18}) { return <span aria-hidden="true" style={{fontSize:size,lineHeight:1}}>🎃</span>; }
 
-function pageFromHash() {
-  const name = location.hash.slice(1);
-  return Object.hasOwn(pages,name) ? name : 'majors';
+const subpages = {
+  opportunities:['all','for-you','new','saved'],
+  lab:['cases','drafts','history'],
+  portfolio:['profile','works','lab'],
+};
+
+function routeFromHash() {
+  const [page,selected] = location.hash.slice(1).split('/');
+  if (!sitePages.has(page)) return 'home';
+  return subpages[page]?.includes(selected) ? page+'/'+selected : page;
 }
 
-function Header({page,onNavigate,theme,onTheme,account,onAccount}) {
+function makeId() {
+  return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)),word=>word.toString(16)).join('-');
+}
+
+function Header({page,onNavigate,theme,onTheme,account,onAccount,onSearch}) {
   const menu = useRef(null);
   const ThemeIcon = themes[theme].icon;
   useEffect(()=>{
@@ -44,10 +89,9 @@ function Header({page,onNavigate,theme,onTheme,account,onAccount}) {
   },[]);
   return <header className="topbar">
     <div className="topbar-inner frame">
-      <a className="wordmark" href="#majors" aria-label="Beyonders — главная" onClick={event=>onNavigate(event,'majors')}>Beyonders<span>.</span></a>
-      <nav aria-label="Главная навигация">{Object.entries(pages).map(([id,{label}])=><a key={id} href={'#'+id}
-        className={page===id?'active':''} aria-current={page===id?'page':undefined} onClick={event=>onNavigate(event,id)}>{label}</a>)}</nav>
+      <a className="wordmark" href="#home" aria-label="Beyonders — главная" onClick={event=>onNavigate(event,'home')}>Beyonders<span>.</span></a>
       <div className="header-tools">
+        <button className="button secondary search-trigger" onClick={onSearch} aria-label="Открыть глобальный поиск"><Search size={17}/><span>Поиск</span><kbd>Ctrl K</kbd></button>
         <details className="theme-menu" ref={menu}>
           <summary className="icon-btn theme-trigger" aria-label="Выбрать тему" title="Темы оформления"><ThemeIcon size={18}/><ChevronDown size={12}/></summary>
           <div className="theme-options glass">
@@ -61,11 +105,13 @@ function Header({page,onNavigate,theme,onTheme,account,onAccount}) {
         </button>
       </div>
     </div>
+    <PlatformNav page={page} onNavigate={onNavigate}/>
   </header>;
 }
 
 function App() {
-  const [page,setPage] = useState(pageFromHash);
+  const [route,setRoute] = useState(routeFromHash);
+  const [page,subpage] = route.split('/');
   const [filters,setFilters] = useState({});
   const [test,setTest] = useState(initialTest);
   const [stack,setStack] = useState([]);
@@ -75,37 +121,42 @@ function App() {
   const searchRef = useRef(null);
   const catalogRef = useRef(null);
   const openingControl = useRef(null);
+  const globalQuery = useRef('');
   const account = accounts.find(user=>user.id===session);
+  const [workspace,commitWorkspace] = useWorkspace(account);
+  const [storageWarning,setStorageWarning] = useState('');
   const active = stack.at(-1);
+  const catalogPage = page==='home' && !account ? 'majors' : page;
   const defaults = {query:'',category:'all',sort:'default'};
-  const current = filters[page] ?? defaults;
+  const current = filters[catalogPage] ?? defaults;
 
   useEffect(()=>{
-    const onHash = () => {setPage(pageFromHash());setStack([]);window.scrollTo(0,0);};
+    const onHash = () => {setRoute(routeFromHash());setStack([]);window.scrollTo(0,0);};
     window.addEventListener('hashchange',onHash);
     return ()=>window.removeEventListener('hashchange',onHash);
   },[]);
   useEffect(()=>{
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme==='light' ? '#f4f3fc' : '#101017';
+    document.querySelector('meta[name="theme-color"]').content = theme==='light' ? '#f5f5f4' : '#09090b';
     try {writeLocal('theme',theme);} catch { /* theme is available until refresh */ }
   },[theme]);
   useEffect(()=>{
-    if (page==='test' || active) return;
+    if (active) return;
     const onShortcut = event => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase()==='k') {
         event.preventDefault();
-        searchRef.current?.focus();
+        open('global-search','search');
       }
     };
     window.addEventListener('keydown',onShortcut);
     return ()=>window.removeEventListener('keydown',onShortcut);
-  },[page,active]);
+  },[active]);
 
-  function navigate(next) {
-    if (next!==page) {
-      history.pushState(null,'','#'+next);
-      setPage(next);
+  function navigate(next,selected) {
+    const target = selected ? next+'/'+selected : next;
+    if (target!==route) {
+      history.pushState(null,'','#'+target);
+      setRoute(target);
     }
     setStack([]);
     window.scrollTo(0,0);
@@ -115,7 +166,51 @@ function App() {
     event.preventDefault();
     navigate(next);
   }
-  function updateFilter(patch) {setFilters(previous=>({...previous,[page]:{...current,...patch}}));}
+  function updateFilter(patch) {setFilters(previous=>({...previous,[catalogPage]:{...current,...patch}}));}
+  function commit(change) {
+    try {
+      commitWorkspace(change);
+      setStorageWarning('');
+    } catch {
+      setStorageWarning('Браузер не сохранил последнее изменение. Оно доступно до перезагрузки.');
+    }
+  }
+  function updateWorkspaceProfile(patch) {
+    commit(previous=>({...previous,profile:{...previous.profile,...patch}}));
+  }
+  function toggleProfile(key,value) {
+    commit(previous=>({...previous,profile:{...previous.profile,[key]:toggleValue(previous.profile[key],value)}}));
+  }
+  function toggleSaved(id) {
+    commit(previous=>({...previous,saved:toggleValue(previous.saved,id)}));
+  }
+  function toggleCompare(id) {
+    commit(previous=>previous.compare.length>=3 && !previous.compare.includes(id)
+      ? previous : {...previous,compare:toggleValue(previous.compare,id)});
+  }
+  function saveDraft(id,draft) {
+    commit(previous=>({...previous,drafts:{...previous.drafts,[id]:{...draft,updatedAt:new Date().toISOString()}}}));
+  }
+  function completeLab(labId,answers) {
+    const run = {id:makeId(),labId,answers,completedAt:new Date().toISOString()};
+    commit(previous=>{
+      const drafts = {...previous.drafts};
+      delete drafts[labId];
+      return {...previous,drafts,runs:[run,...previous.runs]};
+    });
+    return run;
+  }
+  function saveWork(work) {
+    const updated = {...work,id:work.id ?? makeId()};
+    commit(previous=>{
+      const works = previous.profile.works.some(item=>item.id===updated.id)
+        ? previous.profile.works.map(item=>item.id===updated.id?updated:item) : [updated,...previous.profile.works];
+      return {...previous,profile:{...previous.profile,works}};
+    });
+  }
+  function deleteWork(id) {
+    commit(previous=>({...previous,profile:{...previous.profile,works:previous.profile.works.filter(item=>item.id!==id)}}));
+  }
   function open(kind,id) {
     if (!stack.length) openingControl.current = document.activeElement;
     setStack(previous=>{
@@ -131,6 +226,7 @@ function App() {
     writeLocal('session',id);
     setAccounts(readLocal('accounts',[]));
     setSession(id);
+    setStorageWarning('');
   }
   function updateProfile(patch) {
     const updated = readLocal('accounts',[]).map(user=>user.id===session ? {...user,...patch} : user);
@@ -140,8 +236,42 @@ function App() {
   function logout() {
     try {writeLocal('session',null);} catch { /* still clear the in-memory session */ }
     setSession(null);
+    setStorageWarning('');
     close();
   }
+
+  function showCatalog() {
+    const catalog = catalogRef.current;
+    if (!catalog) return;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    catalog.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+    catalog.querySelector('h2')?.focus({ preventScroll:true });
+  }
+
+  const search = catalogPages.includes(catalogPage) && <SearchBox
+    value={current.query} onChange={query=>updateFilter({query})} inputRef={searchRef}
+    placeholder={pages[catalogPage].search}
+  />;
+  const catalog = catalogPages.includes(catalogPage) && <>
+    {catalogPage==='majors' ? <AtlasHero onExplore={showCatalog} onTest={()=>navigate('test')} search={search}/> : <PageHero page={catalogPage}/>}
+    {page==='home' && <div className="home-entry-strip">
+      {platformNav.slice(1,4).map(([id,label,Icon])=><button className="glass" key={id} onClick={()=>navigate(id)}><Icon size={18}/><strong>{label}</strong><ArrowUpRight size={16}/></button>)}
+    </div>}
+    <section className="catalog-section" ref={catalogRef} aria-labelledby="catalog-title">
+      {catalogPage!=='majors' && search}
+      <div className="section-heading">
+        <h2 id="catalog-title" tabIndex={-1}>{catalogPage==='majors'?'Каталог специальностей':catalogPage==='universities'?'Каталог университетов':'Каталог соревнований'}</h2>
+        <p>{catalogPage==='majors'?'Посмотрите, что изучают, кем работают и где можно поступить.':catalogPage==='universities'?'Рейтинг и процент поступления представлены как демоданные.':'Выберите уровень и узнайте, где проверить условия отбора и точные сроки.'}</p>
+      </div>
+      <Catalog page={catalogPage} {...current} setCategory={category=>updateFilter({category})} setSort={sort=>updateFilter({sort})}
+        reset={()=>updateFilter(defaults)} onOpen={open}/>
+      {catalogPage==='majors' && <TestCallout onTest={()=>navigate('test')}/>}
+    </section>
+  </>;
+  const activeLab = active?.kind==='lab' ? findLab(active.id) : null;
+  const activeOpportunity = active?.kind==='opportunity' ? opportunities.find(item=>item.id===active.id) : null;
+  const activeCareer = active?.kind==='career' ? findCareer(active.id) : null;
+  const activeRun = active?.kind==='lab-run' ? workspace.runs.find(run=>run.id===active.id) : null;
 
   return <div className="site" onPointerMove={spotlight}>
     <a className="skip-link" href="#main-content" onClick={event=>{
@@ -149,35 +279,57 @@ function App() {
       document.getElementById('main-content')?.focus();
     }}>К содержанию</a>
     {['winter','halloween'].includes(theme) && <div className="season-particles" aria-hidden="true">{Array.from({length:18},(_,index)=><i key={index} style={{'--particle':index}}/>)}</div>}
-    <Header page={page} onNavigate={onNavigate} theme={theme} onTheme={setTheme} account={account} onAccount={()=>open('account','self')}/>
+    <Header page={page} onNavigate={onNavigate} theme={theme} onTheme={setTheme} account={account}
+      onAccount={()=>account?navigate('portfolio'):open('account','self')} onSearch={()=>open('global-search','search')}/>
     <main id="main-content" className="frame main-frame" tabIndex={-1}>
-      {page==='majors' && <AtlasHero onExplore={()=>{catalogRef.current?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});searchRef.current?.focus({preventScroll:true});}} onTest={()=>navigate('test')}/>}
-      {['universities','awards'].includes(page) && <PageHero page={page}/>}
-      {page==='test' ? <CareerTest state={test} setState={setTest} onOpen={open}/> : <section className="catalog-section" ref={catalogRef} aria-labelledby="catalog-title">
-        <SearchBox value={current.query} onChange={query=>updateFilter({query})} inputRef={searchRef} placeholder={pages[page].search} shortcut/>
-        <div className="section-heading">
-          <h2 id="catalog-title">{page==='majors' ? 'Каталог специальностей' : page==='universities' ? 'Каталог университетов' : 'Каталог соревнований'}</h2>
-          <p>{page==='majors' ? 'Посмотрите, что изучают, кем работают и где можно поступить.' : page==='universities' ? 'Рейтинг и процент поступления представлены как демоданные.' : 'Выберите уровень и узнайте, где проверить условия отбора и точные сроки.'}</p>
-        </div>
-        <Catalog page={page} {...current} setCategory={category=>updateFilter({category})} setSort={sort=>updateFilter({sort})}
-          reset={()=>updateFilter(defaults)} onOpen={open}/>
-        {page==='majors' && <TestCallout onTest={()=>navigate('test')}/>}
-      </section>}
+      <AnimatePresence initial={false} mode="wait">
+        <m.div key={route+(page==='home'&&account?'-signed':'')} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:.13}}>
+          <Suspense fallback={<Loading/>}>
+            {page==='home' && <Dashboard account={account} workspace={workspace} onNavigate={navigate} onOpen={open} guestLanding={catalog}/>}
+            {catalogPages.includes(page) && catalog}
+            {page==='test' && <CareerTest state={test} setState={setTest} onOpen={open}/>}
+            {page==='opportunities' && <Opportunities initialTab={subpage} workspace={workspace} onSave={toggleSaved} onOpen={open}
+              onPortfolio={()=>navigate('portfolio')} onArchive={()=>navigate('awards')}/>}
+            {page==='lab' && <Experiences initialTab={subpage} workspace={workspace} onOpen={open}/>}
+            {page==='careers' && <CareerExplorer workspace={workspace} onCompare={toggleCompare} onOpen={open}
+              onMajors={()=>navigate('majors')} onTest={()=>navigate('test')}/>}
+            {page==='portfolio' && <Portfolio key={account?.id ?? 'guest'} initialTab={subpage} account={account} workspace={workspace} onProfile={updateWorkspaceProfile}
+              onInterest={key=>toggleProfile('interests',key)} onSkill={key=>toggleProfile('skills',key)} onWork={saveWork}
+              onDelete={deleteWork} onOpen={open} onAuth={()=>open('account','self')}/>}
+          </Suspense>
+        </m.div>
+      </AnimatePresence>
     </main>
     <footer className="footer frame">
-      <a className="wordmark" href="#majors" onClick={event=>onNavigate(event,'majors')}>Beyonders<span>.</span></a>
+      <a className="wordmark" href="#home" onClick={event=>onNavigate(event,'home')}>Beyonders<span>.</span></a>
       <span>Интерактивный атлас образования · демоверсия</span>
       {page!=='test' && <a href="#test" onClick={event=>onNavigate(event,'test')}>Профориентация <ArrowUpRight size={15}/></a>}
       {page==='test' && <a href="#majors" onClick={event=>onNavigate(event,'majors')}>Смотреть каталог <Compass size={15}/></a>}
     </footer>
-    {active && <Dialog compact={active.kind==='account'} dialogKey={active.kind+active.id+Boolean(account)}
+    {storageWarning && <div className="storage-warning glass" role="status">{storageWarning}<button className="text-link" onClick={()=>setStorageWarning('')}>Закрыть</button></div>}
+    {active && <Dialog focusInitial={active.kind==='global-search'?'input':undefined} compact={active.kind==='account'} dialogKey={active.kind+active.id+Boolean(account)}
       onBack={stack.length>1 ? ()=>setStack(previous=>previous.slice(0,-1)) : undefined} onClose={close}>
+      <Suspense fallback={<Loading dialog/>}>
+      {active.kind==='global-search' && <GlobalSearch key="global-search" rememberedQuery={globalQuery} onOpen={open} onNavigate={navigate}/>}
+      {activeOpportunity && <OpportunityDetail item={activeOpportunity} saved={workspace.saved.includes(activeOpportunity.id)} onSave={()=>toggleSaved(activeOpportunity.id)} onOpen={open}/>}
+      {activeLab && <LabDetail key={activeLab.id} lab={activeLab} draft={workspace.drafts[activeLab.id]} onDraft={saveDraft} onFinish={completeLab}
+        onReview={workspace.runs.some(run=>run.labId===activeLab.id)?()=>open('lab-run',workspace.runs.find(run=>run.labId===activeLab.id).id):undefined}/>}
+      {activeRun && <RunDetail lab={findLab(activeRun.labId)} run={activeRun}/>}
+      {activeCareer && <CareerDetail key={activeCareer.id} career={activeCareer} profile={workspace.profile}
+        toggleSkill={key=>toggleProfile('skills',key)} onOpen={open}/>}
+      {active.kind==='comparison' && <CareerComparison items={workspace.compare.map(findCareer).filter(Boolean)} onOpen={open}/>}
+      {active.kind==='career-field' && <CareerChooser title="Профессии направления" items={careers.filter(career=>career.field===active.id)} onOpen={open}/>}
+      {active.kind==='career-major' && <CareerChooser title="Связанные профессии" items={careers.filter(career=>career.majors.includes(active.id))} onOpen={open}/>}
+      {active.kind==='portfolio-preview' && <PortfolioPreview account={account} workspace={workspace} onOpen={open}/>}
       {active.kind==='major' && <MajorDetail major={majorById[active.id]} onOpen={open}/>}
       {active.kind==='university' && <UniversityDetail university={universityById[active.id]} onOpen={open}/>}
       {active.kind==='award' && <AwardDetail award={awards.find(award=>award.id===active.id)} onOpen={open}/>}
       {active.kind==='account' && (account ? <ProfilePanel account={account} onUpdate={updateProfile} onLogout={logout}/> : <AuthPanel onLogin={login}/>)}
+      </Suspense>
     </Dialog>}
   </div>;
 }
 
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(
+  <LazyMotion features={domMax}><MotionConfig reducedMotion="user"><App/></MotionConfig></LazyMotion>
+);

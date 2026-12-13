@@ -4,10 +4,11 @@ import { readLocal, writeLocal } from './storage';
 const empty = {
   version:1,
   saved:[],
+  applications:{},
   drafts:{},
   runs:[],
   compare:[],
-  profile:{age:'',bio:'',interests:[],skills:[],works:[]},
+  profile:{age:'',bio:'',displayName:'',userHandle:'',location:'',stage:'',goal:'',interests:[],skills:[],works:[]},
 };
 
 const snapshots = new Map();
@@ -60,4 +61,17 @@ export function useWorkspace(account) {
 
 export function toggleValue(values, value) {
   return values.includes(value) ? values.filter(item=>item!==value) : [...values,value];
+}
+
+
+export const lifeStages = {school:'Школа',college:'Колледж',university:'Университет',work:'Работаю',exploring:'Выбираю направление'};
+export const careerGoals = {explore:'Выбрать профессию',study:'Найти образовательную программу',practice:'Получить опыт',portfolio:'Собрать портфолио'};
+export const applicationStages = {planning:'В планах',preparing:'Готовлю заявку',submitted:'Подано'};
+
+export function memberHandle(account,profile) {
+  return profile.userHandle || account?.name || '';
+}
+
+export function memberName(account,profile) {
+  return profile.displayName || memberHandle(account,profile) || 'Моё портфолио';
 }

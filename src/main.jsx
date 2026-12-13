@@ -1,11 +1,12 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, ChevronDown, CircleUserRound, Compass, Ghost, Moon, Search, Snowflake, Sun } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, CircleUserRound, Compass, Layers3, Moon, Search, Sun, SwatchBook } from 'lucide-react';
 import '@fontsource-variable/manrope';
 import './styles/main.css';
 import './styles/details.css';
 import './styles/platform.css';
-import { AnimatePresence, LazyMotion, MotionConfig, domMax, m } from 'framer-motion';
+import './styles/release.css';
+import { LazyMotion, MotionConfig, domMax, m } from 'framer-motion';
 import { Avatar, AuthPanel, ProfilePanel } from './components/account';
 import { AtlasHero, Catalog, PageHero, TestCallout, pages } from './components/catalog';
 import { CareerTest, initialTest } from './components/career-test';
@@ -17,13 +18,14 @@ import { readLocal,writeLocal } from './data/storage';
 import { universityById } from './data/universities';
 import { careers, opportunities } from './data/platform';
 import { labs } from './data/labs';
-import { toggleValue, useWorkspace } from './data/workspace';
+import { memberName, toggleValue, useWorkspace } from './data/workspace';
 import { Dashboard, GlobalSearch, PlatformNav, platformNav } from './components/PlatformShell';
 
 const loadOpportunities = () => import('./components/Opportunities');
 const loadLabs = () => import('./components/ExperienceLab');
 const loadCareers = () => import('./components/CareerExplorer');
 const loadPortfolio = () => import('./components/Portfolio');
+const loadProfile = () => import('./components/MemberProfile');
 const lazyView = (load, name) => lazy(()=>load().then(module=>({default:module[name]})));
 const Opportunities = lazyView(loadOpportunities,'Opportunities');
 const OpportunityDetail = lazyView(loadOpportunities,'OpportunityDetail');
@@ -36,8 +38,9 @@ const CareerDetail = lazyView(loadCareers,'CareerDetail');
 const CareerComparison = lazyView(loadCareers,'CareerComparison');
 const Portfolio = lazyView(loadPortfolio,'Portfolio');
 const PortfolioPreview = lazyView(loadPortfolio,'PortfolioPreview');
+const ProfilePage = lazyView(loadProfile,'ProfilePage');
 
-const sitePages = new Set([...Object.keys(pages),...platformNav.map(([id])=>id)]);
+const sitePages = new Set(['profile',...Object.keys(pages),...platformNav.map(([id])=>id)]);
 const catalogPages = ['majors','universities','awards'];
 const findCareer = id => careers.find(career=>career.id===id);
 const findLab = id => labs.find(lab=>lab.id===id);
@@ -50,14 +53,14 @@ function Loading({dialog = false}) {
 }
 
 const themes = {
-  dark:{label:'Тёмная',icon:Moon},
-  light:{label:'Светлая',icon:Sun},
-  winter:{label:'Новый год',icon:Snowflake},
-  halloween:{label:'Хэллоуин',icon:Ghost},
+  dark:{label:'Тёмная',icon:Moon,background:'#09090b'},
+  light:{label:'Светлая',icon:Sun,background:'#f5f5f4'},
+  slate:{label:'Сланец',icon:Layers3,background:'#0e131b'},
+  paper:{label:'Бумага',icon:SwatchBook,background:'#f1ede5'},
 };
 
 const subpages = {
-  opportunities:['all','for-you','new','saved'],
+  opportunities:['all','for-you','new','saved','plan'],
   lab:['cases','drafts','history'],
   portfolio:['profile','works','lab'],
 };
@@ -72,7 +75,7 @@ function makeId() {
   return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)),word=>word.toString(16)).join('-');
 }
 
-function Header({page,onNavigate,theme,onTheme,account,onAccount,onSearch}) {
+function Header({page,onNavigate,theme,onTheme,account,displayName,onAccount,onSearch}) {
   const menu = useRef(null);
   const ThemeIcon = themes[theme].icon;
   useEffect(()=>{
@@ -99,8 +102,8 @@ function Header({page,onNavigate,theme,onTheme,account,onAccount,onSearch}) {
               onClick={()=>{onTheme(id);menu.current.open=false;menu.current.querySelector('summary')?.focus();}}><Icon size={16}/> {label}</button>)}
           </div>
         </details>
-        <button className="profile-trigger button secondary" onClick={onAccount}>
-          {account ? <Avatar account={account}/> : <CircleUserRound size={17}/>}
+        <button className="profile-trigger button secondary" onClick={onAccount} aria-current={page==='profile'?'page':undefined}>
+          {account ? <Avatar account={account} label={displayName}/> : <CircleUserRound size={17}/>}
           <span>{account ? 'Профиль' : 'Войти'}</span>
         </button>
       </div>
@@ -115,7 +118,12 @@ function App() {
   const [filters,setFilters] = useState({});
   const [test,setTest] = useState(initialTest);
   const [stack,setStack] = useState([]);
-  const [theme,setTheme] = useState(()=>{const saved=readLocal('theme','dark');return Object.hasOwn(themes,saved)?saved:'dark';});
+  const [theme,setTheme] = useState(()=>{
+    const saved = readLocal('theme','dark');
+    if (saved==='winter') return 'paper';
+    if (saved==='halloween') return 'slate';
+    return Object.hasOwn(themes,saved)?saved:'dark';
+  });
   const [session,setSession] = useState(()=>readLocal('session',null));
   const [accounts,setAccounts] = useState(()=>readLocal('accounts',[]));
   const searchRef = useRef(null);
@@ -137,7 +145,7 @@ function App() {
   },[]);
   useEffect(()=>{
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme==='light' ? '#f5f5f4' : '#09090b';
+    document.querySelector('meta[name="theme-color"]').content = themes[theme].background;
     try {writeLocal('theme',theme);} catch { /* theme is available until refresh */ }
   },[theme]);
   useEffect(()=>{
@@ -171,18 +179,28 @@ function App() {
     try {
       commitWorkspace(change);
       setStorageWarning('');
+      return true;
     } catch {
       setStorageWarning('Браузер не сохранил последнее изменение. Оно доступно до перезагрузки.');
+      return false;
     }
   }
   function updateWorkspaceProfile(patch) {
-    commit(previous=>({...previous,profile:{...previous.profile,...patch}}));
+    return commit(previous=>({...previous,profile:{...previous.profile,...patch}}));
   }
   function toggleProfile(key,value) {
     commit(previous=>({...previous,profile:{...previous.profile,[key]:toggleValue(previous.profile[key],value)}}));
   }
   function toggleSaved(id) {
     commit(previous=>({...previous,saved:toggleValue(previous.saved,id)}));
+  }
+  function updateApplication(id,stage) {
+    commit(previous=>{
+      const applications = {...previous.applications};
+      if (stage) applications[id] = stage;
+      else delete applications[id];
+      return {...previous,applications};
+    });
   }
   function toggleCompare(id) {
     commit(previous=>previous.compare.length>=3 && !previous.compare.includes(id)
@@ -204,7 +222,7 @@ function App() {
     const updated = {...work,id:work.id ?? makeId()};
     commit(previous=>{
       const works = previous.profile.works.some(item=>item.id===updated.id)
-        ? previous.profile.works.map(item=>item.id===updated.id?updated:item) : [updated,...previous.profile.works];
+        ? previous.profile.works.map(item=>item.id===updated.id?{...item,...updated}:item) : [updated,...previous.profile.works];
       return {...previous,profile:{...previous.profile,works}};
     });
   }
@@ -227,6 +245,7 @@ function App() {
     setAccounts(readLocal('accounts',[]));
     setSession(id);
     setStorageWarning('');
+    navigate('profile');
   }
   function updateProfile(patch) {
     const updated = readLocal('accounts',[]).map(user=>user.id===session ? {...user,...patch} : user);
@@ -253,7 +272,8 @@ function App() {
     placeholder={pages[catalogPage].search}
   />;
   const catalog = catalogPages.includes(catalogPage) && <>
-    {catalogPage==='majors' ? <AtlasHero onExplore={showCatalog} onTest={()=>navigate('test')} search={search}/> : <PageHero page={catalogPage}/>}
+    {catalogPage==='majors' ? <AtlasHero onExplore={showCatalog} onTest={()=>navigate('test')} search={search}
+      onOpportunities={page==='home'?()=>navigate('opportunities'):undefined}/> : <PageHero page={catalogPage}/>}
     {page==='home' && <div className="home-entry-strip">
       {platformNav.slice(1,4).map(([id,label,Icon])=><button className="glass" key={id} onClick={()=>navigate(id)}><Icon size={18}/><strong>{label}</strong><ArrowUpRight size={16}/></button>)}
     </div>}
@@ -278,12 +298,10 @@ function App() {
       event.preventDefault();
       document.getElementById('main-content')?.focus();
     }}>К содержанию</a>
-    {['winter','halloween'].includes(theme) && <div className="season-particles" aria-hidden="true">{Array.from({length:18},(_,index)=><i key={index} style={{'--particle':index}}/>)}</div>}
-    <Header page={page} onNavigate={onNavigate} theme={theme} onTheme={setTheme} account={account}
-      onAccount={()=>account?navigate('portfolio'):open('account','self')} onSearch={()=>open('global-search','search')}/>
+    <Header page={page} onNavigate={onNavigate} theme={theme} onTheme={setTheme} account={account} displayName={memberName(account,workspace.profile)}
+      onAccount={()=>account?navigate('profile'):open('account','self')} onSearch={()=>open('global-search','search')}/>
     <main id="main-content" className="frame main-frame" tabIndex={-1}>
-      <AnimatePresence initial={false} mode="wait">
-        <m.div key={route+(page==='home'&&account?'-signed':'')} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:.13}}>
+        <m.div key={route+(page==='home'&&account?'-signed':'')} initial={{opacity:.65,y:4}} animate={{opacity:1,y:0}} transition={{duration:.14}}>
           <Suspense fallback={<Loading/>}>
             {page==='home' && <Dashboard account={account} workspace={workspace} onNavigate={navigate} onOpen={open} guestLanding={catalog}/>}
             {catalogPages.includes(page) && catalog}
@@ -293,12 +311,13 @@ function App() {
             {page==='lab' && <Experiences initialTab={subpage} workspace={workspace} onOpen={open}/>}
             {page==='careers' && <CareerExplorer workspace={workspace} onCompare={toggleCompare} onOpen={open}
               onMajors={()=>navigate('majors')} onTest={()=>navigate('test')}/>}
+            {page==='profile' && <ProfilePage account={account} workspace={workspace} onSave={updateWorkspaceProfile}
+              onSettings={()=>open('account','self')} onAuth={()=>open('account','self')} onNavigate={navigate}/>}
             {page==='portfolio' && <Portfolio key={account?.id ?? 'guest'} initialTab={subpage} account={account} workspace={workspace} onProfile={updateWorkspaceProfile}
               onInterest={key=>toggleProfile('interests',key)} onSkill={key=>toggleProfile('skills',key)} onWork={saveWork}
-              onDelete={deleteWork} onOpen={open} onAuth={()=>open('account','self')}/>}
+              onDelete={deleteWork} onOpen={open} onAuth={()=>account?navigate('profile'):open('account','self')}/>}
           </Suspense>
         </m.div>
-      </AnimatePresence>
     </main>
     <footer className="footer frame">
       <a className="wordmark" href="#home" onClick={event=>onNavigate(event,'home')}>Beyonders<span>.</span></a>
@@ -311,7 +330,8 @@ function App() {
       onBack={stack.length>1 ? ()=>setStack(previous=>previous.slice(0,-1)) : undefined} onClose={close}>
       <Suspense fallback={<Loading dialog/>}>
       {active.kind==='global-search' && <GlobalSearch key="global-search" rememberedQuery={globalQuery} onOpen={open} onNavigate={navigate}/>}
-      {activeOpportunity && <OpportunityDetail item={activeOpportunity} saved={workspace.saved.includes(activeOpportunity.id)} onSave={()=>toggleSaved(activeOpportunity.id)} onOpen={open}/>}
+      {activeOpportunity && <OpportunityDetail item={activeOpportunity} saved={workspace.saved.includes(activeOpportunity.id)} onSave={()=>toggleSaved(activeOpportunity.id)} application={workspace.applications[activeOpportunity.id] ?? ''}
+        onApplication={stage=>updateApplication(activeOpportunity.id,stage)} onOpen={open}/>}
       {activeLab && <LabDetail key={activeLab.id} lab={activeLab} draft={workspace.drafts[activeLab.id]} onDraft={saveDraft} onFinish={completeLab}
         onReview={workspace.runs.some(run=>run.labId===activeLab.id)?()=>open('lab-run',workspace.runs.find(run=>run.labId===activeLab.id).id):undefined}/>}
       {activeRun && <RunDetail lab={findLab(activeRun.labId)} run={activeRun}/>}
@@ -324,7 +344,7 @@ function App() {
       {active.kind==='major' && <MajorDetail major={majorById[active.id]} onOpen={open}/>}
       {active.kind==='university' && <UniversityDetail university={universityById[active.id]} onOpen={open}/>}
       {active.kind==='award' && <AwardDetail award={awards.find(award=>award.id===active.id)} onOpen={open}/>}
-      {active.kind==='account' && (account ? <ProfilePanel account={account} onUpdate={updateProfile} onLogout={logout}/> : <AuthPanel onLogin={login}/>)}
+      {active.kind==='account' && (account ? <ProfilePanel account={account} profile={workspace.profile} onUpdate={updateProfile} onLogout={logout}/> : <AuthPanel onLogin={login}/>)}
       </Suspense>
     </Dialog>}
   </div>;

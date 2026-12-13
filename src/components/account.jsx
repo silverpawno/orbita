@@ -1,12 +1,13 @@
 import { useRef,useState } from 'react';
+import { memberHandle, memberName } from '../data/workspace';
 import { ArrowRight, CircleUserRound, ImagePlus, LogOut, ShieldCheck } from 'lucide-react';
 import { demoPasswordHash, readLocal, writeLocal } from '../data/storage';
 
 const presets = ['🌙','🪐','🦊','🦉','🌿','⚡'];
 
-export function Avatar({account}) {
+export function Avatar({account,label = account.name}) {
   return <span className={'avatar ' + (account.admin ? 'admin-avatar' : '')} aria-hidden="true">
-    {account.avatar?.startsWith('data:image/') ? <img src={account.avatar} alt=""/> : account.avatar || account.name.slice(0,1).toUpperCase()}
+    {account.avatar?.startsWith('data:image/') ? <img src={account.avatar} alt=""/> : account.avatar || label.slice(0,1).toUpperCase()}
   </span>;
 }
 
@@ -77,7 +78,7 @@ async function readAvatar(file) {
   return data;
 }
 
-export function ProfilePanel({account,onUpdate,onLogout}) {
+export function ProfilePanel({account,profile,onUpdate,onLogout}) {
   const [status,setStatus] = useState('');
   const [uploading,setUploading] = useState(false);
   const fileInput = useRef(null);
@@ -101,8 +102,8 @@ export function ProfilePanel({account,onUpdate,onLogout}) {
   }
   return <>
     <h2 id="dialog-title">Профиль</h2>
-    <div className="profile-identity"><Avatar account={account}/>
-      <div><h3 className={account.admin ? 'admin-name' : ''}>{account.name} {account.admin && <ShieldCheck size={23} aria-label="Администратор"/>}</h3><span className="muted">{account.admin ? 'Администратор · демо' : 'Участник Beyonders'}</span></div>
+    <div className="profile-identity"><Avatar account={account} label={memberName(account,profile)}/>
+      <div><h3 className={account.admin ? 'admin-name' : ''}>{memberName(account,profile)} {account.admin && <ShieldCheck size={23} aria-label="Администратор"/>}</h3><span className="muted">@{memberHandle(account,profile)}{account.admin ? ' · Администратор · демо' : ''}</span></div>
     </div>
     <section className="detail-section"><h3>Аватар</h3>
       <div className="presets">{presets.map((avatar,index)=><button className={'preset '+(account.avatar===avatar?'active':'')} key={avatar}

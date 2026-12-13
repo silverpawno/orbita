@@ -31,16 +31,18 @@ function averageSalary(roles) {
   return totals.map(total => Math.round(total / roles.length)).join('–');
 }
 
-export function AtlasHero({ onExplore, onTest, search }) {
+export function AtlasHero({ onExplore, onTest, search, onOpportunities }) {
   return <section className="atlas-hero glass" aria-labelledby="hero-title">
     <div className="hero-main">
       <div className="hero-content">
         <div className="eyebrow hero-eyebrow">Международный атлас образования</div>
         <h1 id="hero-title">Найди своё<br/>направление.</h1>
-        <p>Сравни специальности и университеты. Узнай, кем можно работать и с чего начать.</p>
+        <p>{onOpportunities ? 'Найди программу или стажировку, попробуй профессию на практике и собери работы в портфолио.' : 'Сравни специальности и университеты. Узнай, кем можно работать и с чего начать.'}</p>
         <div className="hero-actions">
-          <button className="button primary" onClick={onExplore}>Смотреть специальности <ArrowRight size={17}/></button>
+          {onOpportunities ? <button className="button primary" onClick={onOpportunities}>Найти возможность <ArrowRight size={17}/></button>
+            : <button className="button primary" onClick={onExplore}>Смотреть специальности <ArrowRight size={17}/></button>}
           <button className="button secondary" onClick={onTest}><Compass size={17}/> Пройти тест</button>
+          {onOpportunities && <button className="button secondary" onClick={onExplore}>Специальности</button>}
         </div>
       </div>
       <dl className="atlas-metrics" aria-label="Объём каталога">

@@ -6,6 +6,7 @@ import { majors } from '../data/majors';
 import { universities } from '../data/universities';
 import { careers, dateLabel, eligible, fields, opportunities, opportunityStatus, rankMatches } from '../data/platform';
 import { labs } from '../data/labs';
+import { applicationStages, careerGoals, memberName } from '../data/workspace';
 import { campusAsset, matches } from './ui';
 import { Empty, LinkRow } from './platform-ui';
 
@@ -49,6 +50,7 @@ export function PlatformNav({page,onNavigate}) {
 
 const hits = [
   ...platformNav.map(([id,title,icon])=>({id,kind:'page',title,note:'Раздел',icon})),
+  {id:'profile',kind:'page',title:'Мой профиль',note:'Раздел · личные данные и фото',icon:UserRound},
   ...[['majors','Специальности',BookOpen],['universities','Университеты',GraduationCap],['awards','Олимпиады',Trophy],['test','Профориентация',Target]]
     .map(([id,title,icon])=>({id,kind:'page',title,note:'Библиотека',icon})),
   ...opportunities.map(record=>({id:record.id,kind:'opportunity',title:record.title,note:'Возможность · '+record.country,extra:record.summary,icon:LayoutGrid})),
@@ -69,7 +71,7 @@ export function GlobalSearch({onOpen,onNavigate,rememberedQuery}) {
     const rank = item => item.title.toLocaleLowerCase('ru')===normalized ? 2 : Number(item.title.toLocaleLowerCase('ru').includes(normalized));
     return rank(b)-rank(a);
   }) : hits.filter(item=>item.kind==='page');
-  const items = filtered.slice(0,normalized?18:9);
+  const items = filtered.slice(0,normalized?18:10);
   function choose(item) {if(item.kind==='page') onNavigate(item.id); else onOpen(item.kind,item.id);}
   return <>
     <h2 id="dialog-title">Поиск по Beyonders</h2>
@@ -99,33 +101,35 @@ function Panel({title,action,onAction,children}) {
 }
 
 export function Dashboard({account,workspace,onNavigate,onOpen,guestLanding}) {
-  const {profile,saved,drafts,runs} = workspace;
+  const {profile,saved,drafts,runs,applications} = workspace;
   const active = opportunities.filter(item=>eligible(item,profile.age) && !opportunityStatus(item).closed);
   const recommended = rankMatches(active,profile);
   const fresh = active.filter(item=>opportunityStatus(item).fresh).sort((a,b)=>b.published.localeCompare(a.published));
   const nearDeadlines = opportunities.filter(item=>saved.includes(item.id) && opportunityStatus(item).closing).sort((a,b)=>a.deadline.localeCompare(b.deadline));
   const savedItems = opportunities.filter(item=>saved.includes(item.id));
+  const planned = opportunities.filter(item=>applications[item.id]).sort((a,b)=>a.deadline.localeCompare(b.deadline));
+  const nextPlanned = planned.find(item=>applications[item.id]!=='submitted' && !opportunityStatus(item).closed);
   const unfinished = labs.filter(lab=>drafts[lab.id]).sort((a,b)=>drafts[b.id].updatedAt.localeCompare(drafts[a.id].updatedAt));
   const suggestedCareers = rankMatches(careers,profile);
   const nextLab = unfinished[0] ?? rankMatches(labs,profile).find(lab=>!runs.some(run=>run.labId===lab.id));
-  const featured = nearDeadlines[0] ?? recommended[0] ?? fresh[0] ?? active[0];
+  const featured = nextPlanned ?? nearDeadlines[0] ?? recommended[0] ?? fresh[0] ?? active[0];
   if (!account) return guestLanding;
   return <div className="platform-page dashboard-page">
     <header className="dashboard-hero glass">
       <div className="dashboard-copy">
         <div className="eyebrow">Личная главная</div>
-        <h1>Привет, {account.name}.</h1>
-        <p>{unfinished.length ? 'Продолжите практику с того этапа, где остановились.' : nearDeadlines.length ? 'У сохранённых программ скоро дедлайны. Проверьте материалы, пока приём открыт.' : 'Соберите свой следующий шаг из возможностей, карьерных направлений и практики.'}</p>
+        <h1>Привет, {memberName(account,profile)}.</h1>
+        <p>{unfinished.length ? 'Продолжите практику с того этапа, где остановились.' : nearDeadlines.length ? 'У сохранённых программ скоро дедлайны. Проверьте материалы, пока приём открыт.' : profile.goal ? careerGoals[profile.goal]+'. Ниже ваш план и подходящие возможности.' : 'Соберите свой следующий шаг из возможностей, карьерных направлений и практики.'}</p>
         <div className="platform-actions">
           {nextLab ? <button className="button primary" onClick={()=>onOpen('lab',nextLab.id)}>{unfinished.length?'Продолжить кейс':'Попробовать кейс'} <ArrowRight size={16}/></button>
             : <button className="button primary" onClick={()=>onNavigate('opportunities')}>Найти возможность <ArrowRight size={16}/></button>}
-          <button className="button secondary" onClick={()=>onNavigate('portfolio')}>Мой профиль</button>
+          <button className="button secondary" onClick={()=>onNavigate('profile')}>Мой профиль</button>
         </div>
       </div>
       <button className="dashboard-feature" onClick={()=>featured ? onOpen('opportunity',featured.id) : onNavigate('careers')}>
         <img src={campusAsset('oxford-1.webp')} alt="" fetchPriority="high"/>
         <span className="feature-overlay">
-          <span className="eyebrow">{featured ? nearDeadlines.length ? 'Ближайший сохранённый дедлайн' : 'В фокусе · демо' : 'Career Explorer'}</span>
+          <span className="eyebrow">{featured ? nextPlanned ? 'Следующая заявка · демо' : nearDeadlines.length ? 'Ближайший сохранённый дедлайн' : 'В фокусе · демо' : 'Career Explorer'}</span>
           <strong>{featured?.title ?? 'Выберите направление'}</strong>
           {featured && <small>{dateLabel(featured.deadline)}</small>}
         </span>
@@ -141,6 +145,11 @@ export function Dashboard({account,workspace,onNavigate,onOpen,guestLanding}) {
       <Panel title="Продолжить практику" action="В лабораторию" onAction={()=>onNavigate('lab')}>
         {unfinished.length ? unfinished.slice(0,4).map(lab=><LinkRow key={lab.id} title={lab.title} note={`Этап ${drafts[lab.id].step+1} из ${lab.steps.length} · ${lab.role}`} icon={FlaskConical} onClick={()=>onOpen('lab',lab.id)}/>)
           : <p className="panel-empty">Откройте кейс, чтобы начать. Здесь будет виден этап, на котором вы остановились.</p>}
+      </Panel>
+      <Panel title="Мой план" action="К заявкам" onAction={()=>onNavigate('opportunities','plan')}>
+        {planned.length ? planned.slice(0,4).map(item=><LinkRow key={item.id} title={item.title}
+          note={applicationStages[applications[item.id]]+' · '+dateLabel(item.deadline)} icon={CalendarDays} onClick={()=>onOpen('opportunity',item.id)}/>)
+          : <p className="panel-empty">Выберите статус в карточке возможности. Здесь будут дедлайн и следующий шаг.</p>}
       </Panel>
       <Panel title="Сохранённые возможности" action="Избранное" onAction={()=>onNavigate('opportunities','saved')}>
         {savedItems.length ? [...new Set([...nearDeadlines,...savedItems])].slice(0,4).map(item=><LinkRow key={item.id} title={item.title}

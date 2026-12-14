@@ -107,14 +107,3 @@ export const labs = cases.map(([id,title,field,role,level,minutes,skills,scenari
     title,brief,prompt,choices:choices.map(([label,scores,feedback])=>({label,scores,feedback})),
   })),
 }));
-
-export function reviewLab(lab, answers) {
-  const stages = lab.steps.map((step,index)=>step.choices[answers[index].choice]);
-  const max = lab.steps.length * 3;
-  const scores = rubric.map((label,index)=>({
-    label,
-    value:stages.reduce((total,choice)=>total+choice.scores[index],0),
-    max,
-  }));
-  return {scores,stages};
-}

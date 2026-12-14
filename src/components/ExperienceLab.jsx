@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { m } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, Clock3, FileText } from 'lucide-react';
-import { labs, reviewLab } from '../data/labs';
+import { labs } from '../data/labs';
 import { dateLabel, fields, rankMatches, skills } from '../data/platform';
 import { Empty, Intro, LinkRow, Sections, SelectField } from './platform-ui';
 
@@ -13,13 +13,13 @@ export function Experiences({initialTab,workspace,onOpen}) {
   const ordered = [...new Set([...recommended,...labs])].filter(lab=>!field || lab.field===field);
   const finished = workspace.runs.map(run=>({run,lab:labs.find(lab=>lab.id===run.labId)})).filter(({lab})=>lab);
   return <div className="platform-page">
-    <Intro label="Experience Lab" title="Попробуйте профессию" description="Возьмите задачу из рабочего процесса, примите решения на основе материалов и получите разбор."/>
+    <Intro label="Experience Lab" title="Попробуйте профессию" description="Соберите решение по брифу и отправьте на ручную проверку. Работы и отзывы остаются в этом браузере."/>
     <div className="section-toolbar">
-      <Sections group="lab-tab" label="Разделы лаборатории" tabs={[['cases','Все кейсы'],['drafts',`В работе · ${drafts.length}`],['history',`История · ${finished.length}`]]} value={tab} onChange={setTab}/>
+      <Sections group="lab-tab" label="Разделы лаборатории" tabs={[['cases','Все кейсы'],['drafts',`В работе · ${drafts.length}`],['history',`Мои решения · ${finished.length}`]]} value={tab} onChange={setTab}/>
       {tab==='cases' && <SelectField label="Направление" value={field} onChange={setField} options={ [['','Все направления'],...Object.entries(fields)] }/>}
     </div>
     {tab==='history' ? finished.length ? <div className="dashboard-panel glass">
-      {finished.map(({run,lab})=><LinkRow key={run.id} title={lab.title} note={`${lab.role} · ${dateLabel(run.completedAt)}`} icon={FileText} onClick={()=>onOpen('lab-run',run.id)}/>)}
+      {finished.map(({run,lab})=><LinkRow key={run.id} title={lab.title} note={`${run.state||"Архив"} · ${lab.role} · ${dateLabel(run.completedAt)}`} icon={FileText} onClick={()=>onOpen('lab-run',run.id)}/>)}
     </div> : <Empty title="История пока пуста" text="После сдачи кейса здесь будет работа с решениями и разбором." action="Выбрать кейс" onAction={()=>setTab('cases')}/>
     : tab==='drafts' && !drafts.length ? <Empty title="Кейсов в работе нет" text="Первое решение можно попробовать за одну короткую сессию." action="Выбрать кейс" onAction={()=>setTab('cases')}/>
     : <div className="lab-list">{(tab==='drafts' ? drafts : ordered).map((lab,index)=>{
@@ -40,6 +40,10 @@ function Materials({lab}) {
   return <dl className="lab-materials">{lab.materials.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
+function valid(answer){
+ const words=answer?.note?.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+ return words.length>=8 && new Set(words).size>=6;
+}
 export function LabDetail({lab,draft,onDraft,onFinish,onReview}) {
   const [result,setResult] = useState(null);
   const [started,setStarted] = useState(Boolean(draft));
@@ -47,8 +51,8 @@ export function LabDetail({lab,draft,onDraft,onFinish,onReview}) {
   const answers = draft?.answers ?? [];
   const current = lab.steps[step];
   const answer = answers[step] ?? {choice:null,note:''};
-  const completed = answers.filter(item=>item?.choice != null && item.note.trim().length>=12).length;
-  const ready = answer.choice != null && answer.note.trim().length>=12;
+  const completed = answers.filter(valid).length;
+  const ready = valid(answer);
 
   function updateAnswer(patch) {
     const next = [...answers];
@@ -75,7 +79,7 @@ export function LabDetail({lab,draft,onDraft,onFinish,onReview}) {
         {lab.skills.map(key=><span className="tag" key={key}>{skills[key]}</span>)}</div>
       <section className="detail-section"><h3>Материалы для работы</h3><Materials lab={lab}/></section>
       <section className="detail-section">
-        <p className="muted">Выберите действие на каждом этапе и напишите короткое обоснование. В разборе будут оценены выбранные решения по трём критериям.</p>
+        <p className="muted">На каждом этапе предложите своё решение. Используйте данные из брифа, объясните компромисс и укажите риск. Автоматических оценок нет. Проверка доступна только локальному администратору.</p>
         <button className="button primary" onClick={()=>{onDraft(lab.id,{step:0,answers:[]});setStarted(true);}}>Начать кейс <ArrowRight size={17}/></button>
         {onReview && <button className="button secondary lab-review-shortcut" onClick={onReview}>Прошлая работа</button>}
       </section>
@@ -85,36 +89,34 @@ export function LabDetail({lab,draft,onDraft,onFinish,onReview}) {
       <progress max={lab.steps.length} value={completed} aria-label="Завершённые этапы"/>
         <m.section className="lab-step" key={step} initial={{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={{duration:.12}}>
           <h3>{current.title}</h3><p>{current.brief}</p>
-          <fieldset className="lab-options"><legend className="visually-hidden">Выберите решение</legend>
-            {current.choices.map((choice,index)=><label key={choice.label} className={answer.choice===index?'selected':''}>
-              <input type="radio" name={lab.id+'-choice'} checked={answer.choice===index} onChange={()=>updateAnswer({choice:index})}/>{choice.label}
-            </label>)}
-          </fieldset>
+          <details className="lab-source"><summary>Сравнить возможные подходы</summary>
+            <ul className="requirements">{current.choices.map(c=><li key={c.label}>{c.label}</li>)}</ul>
+          </details>
           <label className="platform-field"><span>{current.prompt}</span>
-            <textarea rows="3" maxLength="1200" placeholder="Ваше обоснование" value={answer.note} onChange={event=>updateAnswer({note:event.target.value})}/>
+            <textarea rows="6" maxLength="1200" placeholder="Что вы предлагаете? На какие факты опираетесь? Как проверите результат?" value={answer.note} onChange={event=>updateAnswer({note:event.target.value})}/>
           </label>
-          <small className="platform-note">Минимум 12 символов. Черновик сохраняется автоматически.</small>
+          <small className="platform-note">Не менее 8 слов, из них 6 разных. Черновик сохраняется на устройстве.</small>
         </m.section>
+      {step===lab.steps.length-1 && <p className="platform-note">Решение попадёт в очередь этого браузера. Смотреть отзыв можно в разделе «Мои решения».</p>}
       <div className="lab-controls">
         <button className="button secondary" disabled={step===0} onClick={()=>onDraft(lab.id,{step:step-1,answers})}><ArrowLeft size={16}/> Назад</button>
-        <button className="button primary" disabled={!ready} onClick={nextStep}>{step+1===lab.steps.length?'Сдать работу':'Следующий этап'} <ArrowRight size={16}/></button>
+        <button className="button primary" disabled={!ready || (step===lab.steps.length-1 && completed!==lab.steps.length)} onClick={nextStep}>{step+1===lab.steps.length?'На проверку':'Следующий этап'} <ArrowRight size={16}/></button>
       </div>
     </>}
   </>;
 }
 
-export function RunDetail({lab,run}) {
-  const {scores,stages} = reviewLab(lab,run.answers);
-  return <>
-    <div className="eyebrow detail-kicker">Разбор кейса · {dateLabel(run.completedAt)}</div>
-    <h2 id="dialog-title">{lab.title}</h2>
-    <p className="dialog-lead">Баллы основаны на выбранных действиях. Ваши обоснования сохранены для самостоятельного разбора.</p>
-    <div className="review-grid">{scores.map(({label,value,max})=><div className="glass" key={label}><span>{label}</span><strong>{value}<small> / {max}</small></strong>
-      <progress value={value} max={max} aria-label={label}/></div>)}</div>
-    {lab.steps.map((step,index)=><section className="detail-section" key={step.title}>
-      <h3>{index+1}. {step.title}</h3><p><strong>{stages[index].label}</strong></p><p>{stages[index].feedback}</p>
-      <blockquote className="lab-note">{run.answers[index].note}</blockquote>
-      <p className="muted">{step.prompt}</p>
-    </section>)}
-  </>;
+export function RunDetail({lab,run,revise,reviewing=false}) {
+ return <>
+  <div className="eyebrow detail-kicker">{run.state||'Архив'} · {dateLabel(run.completedAt)}</div>
+  <h2 id={reviewing?undefined:'dialog-title'}>{lab.title}</h2>
+  {run.reply?<blockquote className="lab-note">Комментарий · {run.reply}</blockquote>:<p className="dialog-lead">{run.state?'Решение сохранено в локальной очереди. Автоматическая оценка не выставляется.':'Работа из предыдущей версии.'}</p>}
+  {run.state==='На доработку'&&revise&&<button className="button primary" onClick={revise}>Доработать решение</button>}
+  {reviewing&&<Materials lab={lab}/>}
+  {lab.steps.map((step,i)=><section className="detail-section" key={i}>
+    <h3>{i+1}. {step.title}</h3><p>{step.brief} {step.prompt}</p>
+    {run.answers[i]?.choice!=null&&<p>{step.choices[run.answers[i].choice]?.label}</p>}
+    <blockquote className="lab-note">{run.answers[i]?.note}</blockquote>
+  </section>)}
+ </>
 }

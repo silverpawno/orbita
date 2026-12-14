@@ -4,7 +4,7 @@ import { m } from 'framer-motion';
 import { awards } from '../data/awards';
 import { majors } from '../data/majors';
 import { countries, universities } from '../data/universities';
-import { careers, dateLabel, eligible, fields, opportunities, opportunityStatus, rankMatches } from '../data/platform';
+import { personalList, careers, dateLabel, eligible, fields, opportunities, opportunityStatus, rankMatches } from '../data/platform';
 import { labs } from '../data/labs';
 import { applicationStages, careerGoals, memberName } from '../data/workspace';
 import { campusAsset, matches } from './ui';
@@ -36,7 +36,7 @@ export function PlatformNav({page,onNavigate}) {
     return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
   },[]);
   const library = ['majors','universities','colleges','awards','test'].includes(page);
-  return <div className="platform-nav-row frame">
+  return <div className="platform-nav-row">
     <nav ref={nav} aria-label="Главная навигация" className="platform-nav">
       {platformNav.map(([id,label,Icon])=><a key={id} href={'#'+id} className={page===id?'active':''}
         aria-current={page===id?'page':undefined} onClick={event=>onNavigate(event,id)}>
@@ -44,9 +44,10 @@ export function PlatformNav({page,onNavigate}) {
       </a>)}
     </nav>
     <details className="library-menu" ref={menu}>
-      <summary className={library?'selected':''}><BookOpen size={16}/> Библиотека</summary>
+      <summary aria-label="Меню и библиотека" className={library?'selected':''}><BookOpen size={16}/><span>Библиотека</span><b className="mobile-label">Меню</b></summary>
       <div className="library-options glass">
-        {[['majors','Специальности',BookOpen],['universities','Университеты',GraduationCap],['colleges','Колледжи',School],['awards','Олимпиады',Trophy],['test','Профориентация',Target]].map(([id,label,Icon])=>
+        {platformNav.map(([id,label,Icon])=><a className="mobile-nav-link" key={id} href={'#'+id} aria-current={page===id?'page':undefined} onClick={event=>{menu.current.open=false;onNavigate(event,id)}}><Icon size={16}/>{label}</a>)}
+        {[['majors','Специальности',BookOpen],['universities','Университеты',GraduationCap],['colleges','Колледжи',School],['awards','Олимпиады',Trophy],['test','Профориентация',Target],['contact','Связь с администрацией',Newspaper]].map(([id,label,Icon])=>
           <a key={id} href={'#'+id} aria-current={page===id?'page':undefined} onClick={event=>{event.currentTarget.closest('details').open=false;onNavigate(event,id);}}><Icon size={16}/> {label}</a>
         )}
       </div>
@@ -57,7 +58,7 @@ export function PlatformNav({page,onNavigate}) {
 const hits = [
   ...platformNav.map(([id,title,icon])=>({id,kind:'page',title,note:'Раздел',icon})),
   {id:'profile',kind:'page',title:'Мой профиль',note:'Раздел · личные данные и фото',icon:UserRound},
-  ...[['majors','Специальности',BookOpen],['universities','Университеты',GraduationCap],['colleges','Колледжи',School],['awards','Олимпиады',Trophy],['test','Профориентация',Target]]
+  ...[['majors','Специальности',BookOpen],['universities','Университеты',GraduationCap],['colleges','Колледжи',School],['awards','Олимпиады',Trophy],['test','Профориентация',Target],['contact','Связь с администрацией',Newspaper]]
     .map(([id,title,icon])=>({id,kind:'page',title,note:'Библиотека',icon})),
   ...opportunities.map(record=>({id:record.id,kind:'opportunity',title:record.title,note:'Возможность · '+record.country,extra:record.summary,icon:LayoutGrid})),
   ...labs.map(record=>({id:record.id,kind:'lab',title:record.title,note:'Кейс · '+fields[record.field],extra:record.role+' '+record.scenario,icon:FlaskConical})),
@@ -108,12 +109,13 @@ function Panel({title,action,onAction,children}) {
 
 export function Dashboard({account,workspace,onNavigate,onOpen,guestLanding}) {
   const {profile,saved,drafts,runs,applications} = workspace;
+  const opportunities=personalList(workspace);
   const active = opportunities.filter(item=>eligible(item,profile.age) && !opportunityStatus(item).closed);
   const recommended = rankMatches(active,profile);
   const fresh = active.filter(item=>opportunityStatus(item).fresh).sort((a,b)=>b.published.localeCompare(a.published));
-  const nearDeadlines = opportunities.filter(item=>saved.includes(item.id) && opportunityStatus(item).closing).sort((a,b)=>a.deadline.localeCompare(b.deadline));
+  const nearDeadlines = opportunities.filter(item=>saved.includes(item.id) && opportunityStatus(item).closing).sort((a,b)=>(a.deadline||'z').localeCompare(b.deadline||'z'));
   const savedItems = opportunities.filter(item=>saved.includes(item.id));
-  const planned = opportunities.filter(item=>applications[item.id]).sort((a,b)=>a.deadline.localeCompare(b.deadline));
+  const planned = opportunities.filter(item=>applications[item.id]).sort((a,b)=>(a.deadline||'z').localeCompare(b.deadline||'z'));
   const nextPlanned = planned.find(item=>applications[item.id]!=='submitted' && !opportunityStatus(item).closed);
   const unfinished = labs.filter(lab=>drafts[lab.id]).sort((a,b)=>drafts[b.id].updatedAt.localeCompare(drafts[a.id].updatedAt));
   const suggestedCareers = rankMatches(careers,profile);
@@ -125,26 +127,26 @@ export function Dashboard({account,workspace,onNavigate,onOpen,guestLanding}) {
       <div className="dashboard-copy">
         <div className="eyebrow">Личная главная</div>
         <h1>Привет, {memberName(account,profile)}.</h1>
-        <p>{unfinished.length ? 'Продолжите практику с того этапа, где остановились.' : nearDeadlines.length ? 'У сохранённых программ скоро дедлайны. Проверьте материалы, пока приём открыт.' : profile.goal ? careerGoals[profile.goal]+'. Ниже ваш план и подходящие возможности.' : 'Соберите свой следующий шаг из возможностей, карьерных направлений и практики.'}</p>
+        <p>{unfinished.length ? 'Продолжите практику с того этапа, где остановились.' : nearDeadlines.length ? 'У сохранённых программ скоро личные сроки. Сверьте материалы с требованиями организатора.' : profile.goal ? careerGoals[profile.goal]+'. Ниже ваш план и подходящие возможности.' : 'Соберите свой следующий шаг из возможностей, карьерных направлений и практики.'}</p>
         <div className="platform-actions">
           {nextLab ? <button className="button primary" onClick={()=>onOpen('lab',nextLab.id)}>{unfinished.length?'Продолжить кейс':'Попробовать кейс'} <ArrowRight size={16}/></button>
             : <button className="button primary" onClick={()=>onNavigate('opportunities')}>Найти возможность <ArrowRight size={16}/></button>}
-          <button className="button secondary" onClick={()=>onNavigate('profile')}>Мой профиль</button>
+          <button className="button secondary" onClick={()=>onNavigate('test')}>{workspace.assessment?.mode==='result'?'Мой разбор':'Профориентация'}</button>
         </div>
       </div>
       <button className="dashboard-feature" onClick={()=>featured ? onOpen('opportunity',featured.id) : onNavigate('careers')}>
         <img src={campusAsset('oxford-1.webp')} alt="" fetchPriority="high"/>
         <span className="feature-overlay">
-          <span className="eyebrow">{featured ? nextPlanned ? 'Следующая заявка · демо' : nearDeadlines.length ? 'Ближайший сохранённый дедлайн' : 'В фокусе · демо' : 'Career Explorer'}</span>
+          <span className="eyebrow">{featured ? nextPlanned ? 'Следующая заявка' : nearDeadlines.length ? 'Ближайший сохранённый срок' : 'В фокусе' : 'Career Explorer'}</span>
           <strong>{featured?.title ?? 'Выберите направление'}</strong>
           {featured && <small>{dateLabel(featured.deadline)}</small>}
         </span>
         <ArrowUpRight size={20} className="feature-arrow"/>
       </button>
     </header>
-    <Shortcuts go={onNavigate}/>
+
     <div className="dashboard-stats">
-      <button onClick={()=>onNavigate('opportunities','saved')}><Bookmark size={18}/><strong>{saved.length}</strong><span>Сохранено</span></button>
+      <button onClick={()=>onNavigate('opportunities','saved')}><Bookmark size={18}/><strong>{savedItems.length}</strong><span>Сохранено</span></button>
       <button onClick={()=>onNavigate('lab','drafts')}><FlaskConical size={18}/><strong>{unfinished.length}</strong><span>В работе</span></button>
       <button onClick={()=>onNavigate('portfolio','lab')}><Target size={18}/><strong>{runs.length}</strong><span>Кейсов сдано</span></button>
     </div>
@@ -156,20 +158,20 @@ export function Dashboard({account,workspace,onNavigate,onOpen,guestLanding}) {
       <Panel title="Мой план" action="К заявкам" onAction={()=>onNavigate('opportunities','plan')}>
         {planned.length ? planned.slice(0,4).map(item=><LinkRow key={item.id} title={item.title}
           note={applicationStages[applications[item.id]]+' · '+dateLabel(item.deadline)} icon={CalendarDays} onClick={()=>onOpen('opportunity',item.id)}/>)
-          : <p className="panel-empty">Выберите статус в карточке возможности. Здесь будут дедлайн и следующий шаг.</p>}
+          : <p className="panel-empty">Выберите статус в карточке возможности. Здесь будут срок и следующий шаг.</p>}
       </Panel>
       <Panel title="Сохранённые возможности" action="Избранное" onAction={()=>onNavigate('opportunities','saved')}>
         {savedItems.length ? [...new Set([...nearDeadlines,...savedItems])].slice(0,4).map(item=><LinkRow key={item.id} title={item.title}
-          note={opportunityStatus(item).closed?'Приём завершён':`Дедлайн · ${dateLabel(item.deadline)}`} icon={CalendarDays} onClick={()=>onOpen('opportunity',item.id)}/>)
+          note={opportunityStatus(item).closed?'Мой срок прошёл':`Моя дата · ${dateLabel(item.deadline)}`} icon={CalendarDays} onClick={()=>onOpen('opportunity',item.id)}/>)
           : <p className="panel-empty">Добавьте программы в избранное, чтобы видеть ближайшие сроки в одном месте.</p>}
       </Panel>
-      <Panel title="Подборка для вас" action="Настроить интересы" onAction={()=>onNavigate('portfolio')}>
+      <Panel title="Подборка для вас" action="Настроить интересы" onAction={()=>onNavigate('portfolio','profile')}>
         {recommended.length ? recommended.slice(0,4).map(item=><LinkRow key={item.id} title={item.title} note={fields[item.areas[0]]+' · '+dateLabel(item.deadline)}
           icon={LayoutGrid} onClick={()=>onOpen('opportunity',item.id)}/>) : <p className="panel-empty">Добавьте интересы и возраст, чтобы увидеть актуальные программы по вашему профилю.</p>}
       </Panel>
       <Panel title="Новые возможности" action="Открыть подборку" onAction={()=>onNavigate('opportunities','new')}>
         {fresh.length ? fresh.slice(0,4).map(item=><LinkRow key={item.id} title={item.title} note={item.country+' · '+dateLabel(item.deadline)}
-          icon={LayoutGrid} onClick={()=>onOpen('opportunity',item.id)}/>) : <p className="panel-empty">За последние семь дней новых подходящих записей нет. Открытые программы доступны в каталоге.</p>}
+          icon={LayoutGrid} onClick={()=>onOpen('opportunity',item.id)}/>) : <p className="panel-empty">За последние семь дней новых подходящих записей нет. Все программы доступны в каталоге.</p>}
       </Panel>
       <div className="dashboard-wide"><Panel title="Карьерные направления" action="Сравнить профессии" onAction={()=>onNavigate('careers')}>
         {(suggestedCareers.length ? suggestedCareers : careers).slice(0,3).map(career=><LinkRow key={career.id} title={career.title} note={career.summary}
@@ -177,11 +179,4 @@ export function Dashboard({account,workspace,onNavigate,onOpen,guestLanding}) {
       </Panel></div>
     </div>
   </div>;
-}
-
-export function Shortcuts({go}){
-  return <div className="home-entry-strip atlas-links">
-    {[['universities','Университеты',GraduationCap],['colleges','Колледжи',School],['discussion','Обсуждение',Newspaper]].map(([id,label,Icon])=>
-      <button key={id} className="glass" onClick={()=>go(id)}><Icon size={19}/><strong>{label}</strong><ArrowUpRight size={16}/></button>)}
-  </div>
 }

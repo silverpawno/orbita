@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpRight, ChevronDown, CircleUserRound, Compass, Layers3, Moon, Search, Sun, Orbit } from 'lucide-react';
-import '@fontsource-variable/manrope';
+
 import './styles/main.css';
 import './styles/details.css';
 import './styles/platform.css';
@@ -16,13 +16,16 @@ import { awards } from './data/awards';
 import { majorById } from './data/majors';
 import { readLocal,writeLocal } from './data/storage';
 import { universityById } from './data/universities';
-import { careers, opportunities } from './data/platform';
+import { careers, personalList } from './data/platform';
 import { labs } from './data/labs';
 import { memberName, toggleValue, useWorkspace } from './data/workspace';
 import { Dashboard, GlobalSearch, PlatformNav, platformNav } from './components/PlatformShell';
 
 import './styles/orbit.css';
-import { Shortcuts } from './components/PlatformShell';
+import './styles/studio.css';
+const Contact=lazy(()=>import('./components/Desk').then(m=>({default:m.Contact})));
+const Desk=lazy(()=>import('./components/Desk').then(m=>({default:m.Desk})));
+
 const Journal=lazy(()=>import('./components/Journal'));
 const loadOpportunities = () => import('./components/Opportunities');
 const loadLabs = () => import('./components/ExperienceLab');
@@ -43,7 +46,7 @@ const Portfolio = lazyView(loadPortfolio,'Portfolio');
 const PortfolioPreview = lazyView(loadPortfolio,'PortfolioPreview');
 const ProfilePage = lazyView(loadProfile,'ProfilePage');
 
-const sitePages = new Set(['profile',...Object.keys(pages),...platformNav.map(([id])=>id)]);
+const sitePages = new Set(['profile','admin','contact',...Object.keys(pages),...platformNav.map(([id])=>id)]);
 const catalogPages = ['majors','universities','colleges','awards'];
 const findCareer = id => careers.find(career=>career.id===id);
 const findLab = id => labs.find(lab=>lab.id===id);
@@ -95,8 +98,10 @@ function Header({page,onNavigate,theme,onTheme,account,displayName,onAccount,onS
   },[]);
   return <header className="topbar">
     <div className="topbar-inner frame">
-      <a className="wordmark" href="#home" aria-label="Beyonders — главная" onClick={event=>onNavigate(event,'home')}>Beyonders<span>.</span></a>
+      <a className="wordmark" href="#home" aria-label="Beyonders — главная" onClick={event=>onNavigate(event,'home')}><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M2 28 12 4h12a6 6 0 0 1 2 11 7 7 0 0 1-4 13H2zm8-5h11a2.6 2.6 0 0 0 0-5h-9zm4-10h8a2 2 0 0 0 0-4h-6z"/></svg>Beyonders</a>
+      <PlatformNav page={page} onNavigate={onNavigate}/>
       <div className="header-tools">
+        {account?.admin&&<a href="#admin" className="pill">Панель</a>}
         <button className="button secondary search-trigger" onClick={onSearch} aria-label="Открыть глобальный поиск"><Search size={17}/><span>Поиск</span><kbd>Ctrl K</kbd></button>
         <details className="theme-menu" ref={menu}>
           <summary className="icon-btn theme-trigger" aria-label="Выбрать тему" title="Темы оформления"><ThemeIcon size={18}/><ChevronDown size={12}/></summary>
@@ -111,7 +116,6 @@ function Header({page,onNavigate,theme,onTheme,account,displayName,onAccount,onS
         </button>
       </div>
     </div>
-    <PlatformNav page={page} onNavigate={onNavigate}/>
   </header>;
 }
 
@@ -119,7 +123,7 @@ function App() {
   const [route,setRoute] = useState(routeFromHash);
   const [page,subpage] = route.split('/');
   const [filters,setFilters] = useState({});
-  const [test,setTest] = useState(initialTest);
+
   const [stack,setStack] = useState([]);
   const [theme,setTheme] = useState(()=>{
     const saved = readLocal('theme','dark');
@@ -133,7 +137,14 @@ function App() {
   const catalogRef = useRef(null);
   const openingControl = useRef(null);
   const globalQuery = useRef('');
-  const account = accounts.find(user=>user.id===session);
+  const member=accounts.find(user=>user.id===session);
+  const status=import.meta.env.DEV && import.meta.env.VITE_PREVIEW_ADMIN===member?.id ? 1 : member?.status;
+  const account=member && {...member,status,admin:status===1};
+  useEffect(()=>{
+    const refresh=()=>setAccounts(readLocal('accounts',[]));
+    window.addEventListener('storage',refresh);
+    return ()=>window.removeEventListener('storage',refresh);
+  },[]);
   const [workspace,commitWorkspace] = useWorkspace(account);
   const [storageWarning,setStorageWarning] = useState('');
   const active = stack.at(-1);
@@ -213,7 +224,7 @@ function App() {
     commit(previous=>({...previous,drafts:{...previous.drafts,[id]:{...draft,updatedAt:new Date().toISOString()}}}));
   }
   function completeLab(labId,answers) {
-    const run = {id:makeId(),labId,answers,completedAt:new Date().toISOString()};
+    const run = {id:makeId(),labId,answers,state:"На проверке",completedAt:new Date().toISOString()};
     commit(previous=>{
       const drafts = {...previous.drafts};
       delete drafts[labId];
@@ -277,12 +288,12 @@ function App() {
   const catalog = catalogPages.includes(catalogPage) && <>
     {catalogPage==='majors' ? <AtlasHero onExplore={showCatalog} onTest={()=>navigate('test')} search={search}
       onOpportunities={page==='home'?()=>navigate('opportunities'):undefined}/> : <PageHero page={catalogPage}/>}
-    {page==='home' && <Shortcuts go={navigate}/>}
+
     <section className="catalog-section" ref={catalogRef} aria-labelledby="catalog-title">
       {catalogPage!=='majors' && search}
       <div className="section-heading">
         <h2 id="catalog-title" tabIndex={-1}>{catalogPage==='majors'?'Каталог специальностей':catalogPage==='universities'?'Каталог университетов':catalogPage==='colleges'?'Каталог колледжей':'Каталог соревнований'}</h2>
-        <p>{catalogPage==='majors'?'Посмотрите, что изучают, кем работают и где можно поступить.':catalogPage==='universities'||catalogPage==='colleges'?'Программы и показатели приёма — примеры. Проверяйте условия у учебного заведения.':'Выберите уровень и узнайте, где проверить условия отбора и точные сроки.'}</p>
+        <p>{catalogPage==='majors'?'Посмотрите, что изучают, кем работают и где можно поступить.':catalogPage==='universities'||catalogPage==='colleges'?'Направления указаны для ориентира. Сверяйте их с актуальными программами.':'Выберите уровень и узнайте, где проверить условия отбора и точные сроки.'}</p>
       </div>
       <Catalog page={catalogPage} {...current} setCategory={category=>updateFilter({category})} setSort={sort=>updateFilter({sort})}
         reset={()=>updateFilter(defaults)} onOpen={open}/>
@@ -290,7 +301,7 @@ function App() {
     </section>
   </>;
   const activeLab = active?.kind==='lab' ? findLab(active.id) : null;
-  const activeOpportunity = active?.kind==='opportunity' ? opportunities.find(item=>item.id===active.id) : null;
+  const activeOpportunity = active?.kind==='opportunity' ? personalList(workspace).find(item=>item.id===active.id) : null;
   const activeCareer = active?.kind==='career' ? findCareer(active.id) : null;
   const activeRun = active?.kind==='lab-run' ? workspace.runs.find(run=>run.id===active.id) : null;
 
@@ -301,15 +312,17 @@ function App() {
     }}>К содержанию</a>
     <Header page={page} onNavigate={onNavigate} theme={theme} onTheme={setTheme} account={account} displayName={memberName(account,workspace.profile)}
       onAccount={()=>account?navigate('profile'):open('account','self')} onSearch={()=>open('global-search','search')}/>
-    <main id="main-content" className="frame main-frame" tabIndex={-1}>
+    <main data-section={page} id="main-content" className="frame main-frame" tabIndex={-1}>
         <m.div key={route+(page==='home'&&account?'-signed':'')} initial={{opacity:.65,y:4}} animate={{opacity:1,y:0}} transition={{duration:.14}}>
           <Suspense fallback={<Loading/>}>
             {page==='home' && <Dashboard account={account} workspace={workspace} onNavigate={navigate} onOpen={open} guestLanding={catalog}/>}
             {catalogPages.includes(page) && catalog}
+            {page==='admin' && <Desk account={account}/>}
+            {page==='contact' && <Contact workspace={workspace} commit={commit}/>}
             {page==='discussion' && <Journal key={account?.id} account={account}/>}
-            {page==='test' && <CareerTest state={test} setState={setTest} onOpen={open}/>}
+            {page==='test' && <CareerTest state={workspace.assessment??initialTest} setState={assessment=>commit(w=>({...w,assessment}))} onOpen={open}/>}
             {page==='opportunities' && <Opportunities initialTab={subpage} workspace={workspace} onSave={toggleSaved} onOpen={open}
-              onPortfolio={()=>navigate('portfolio')} onArchive={()=>navigate('awards')}/>}
+              onPortfolio={()=>navigate('portfolio','profile')} onArchive={()=>navigate('awards')}/>}
             {page==='lab' && <Experiences initialTab={subpage} workspace={workspace} onOpen={open}/>}
             {page==='careers' && <CareerExplorer workspace={workspace} onCompare={toggleCompare} onOpen={open}
               onMajors={()=>navigate('majors')} onTest={()=>navigate('test')}/>}
@@ -322,8 +335,8 @@ function App() {
         </m.div>
     </main>
     <footer className="footer frame">
-      <a className="wordmark" href="#home" onClick={event=>onNavigate(event,'home')}>Beyonders<span>.</span></a>
-      <span>Интерактивный атлас образования · демоверсия</span>
+      <a className="wordmark" href="#home" onClick={event=>onNavigate(event,'home')}><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M2 28 12 4h12a6 6 0 0 1 2 11 7 7 0 0 1-4 13H2zm8-5h11a2.6 2.6 0 0 0 0-5h-9zm4-10h8a2 2 0 0 0 0-4h-6z"/></svg>Beyonders</a>
+      <a href="#contact">Связь с администрацией ↗</a>
       {page!=='test' && <a href="#test" onClick={event=>onNavigate(event,'test')}>Профориентация <ArrowUpRight size={15}/></a>}
       {page==='test' && <a href="#majors" onClick={event=>onNavigate(event,'majors')}>Смотреть каталог <Compass size={15}/></a>}
     </footer>
@@ -332,11 +345,11 @@ function App() {
       onBack={stack.length>1 ? ()=>setStack(previous=>previous.slice(0,-1)) : undefined} onClose={close}>
       <Suspense fallback={<Loading dialog/>}>
       {active.kind==='global-search' && <GlobalSearch key="global-search" rememberedQuery={globalQuery} onOpen={open} onNavigate={navigate}/>}
-      {activeOpportunity && <OpportunityDetail item={activeOpportunity} saved={workspace.saved.includes(activeOpportunity.id)} onSave={()=>toggleSaved(activeOpportunity.id)} application={workspace.applications[activeOpportunity.id] ?? ''}
+      {activeOpportunity && <OpportunityDetail onTarget={date=>commit(w=>({...w,targets:{...w.targets,[activeOpportunity.id]:date}}))} item={activeOpportunity} saved={workspace.saved.includes(activeOpportunity.id)} onSave={()=>toggleSaved(activeOpportunity.id)} application={workspace.applications[activeOpportunity.id] ?? ''}
         onApplication={stage=>updateApplication(activeOpportunity.id,stage)} onOpen={open}/>}
       {activeLab && <LabDetail key={activeLab.id} lab={activeLab} draft={workspace.drafts[activeLab.id]} onDraft={saveDraft} onFinish={completeLab}
         onReview={workspace.runs.some(run=>run.labId===activeLab.id)?()=>open('lab-run',workspace.runs.find(run=>run.labId===activeLab.id).id):undefined}/>}
-      {activeRun && <RunDetail lab={findLab(activeRun.labId)} run={activeRun}/>}
+      {activeRun && <RunDetail lab={findLab(activeRun.labId)} run={activeRun} revise={()=>{if(workspace.drafts[activeRun.labId]&&!confirm("Заменить текущий черновик этой практики?"))return;saveDraft(activeRun.labId,{step:0,answers:activeRun.answers});open('lab',activeRun.labId)}}/>}
       {activeCareer && <CareerDetail key={activeCareer.id} career={activeCareer} profile={workspace.profile}
         toggleSkill={key=>toggleProfile('skills',key)} onOpen={open}/>}
       {active.kind==='comparison' && <CareerComparison items={workspace.compare.map(findCareer).filter(Boolean)} onOpen={open}/>}

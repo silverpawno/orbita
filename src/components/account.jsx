@@ -1,5 +1,5 @@
 import { useRef,useState } from 'react';
-import { memberHandle, memberName } from '../data/workspace';
+import {createProfile,lifeStages,careerGoals, memberHandle, memberName } from '../data/workspace';
 import { ArrowRight, CircleUserRound, ImagePlus, LogOut, ShieldCheck } from 'lucide-react';
 import { demoPasswordHash, readLocal, writeLocal } from '../data/storage';
 
@@ -41,7 +41,9 @@ export function AuthPanel({onLogin}) {
       } else {
         const salt = crypto.randomUUID();
         const passwordHash = await demoPasswordHash(password,salt);
-        writeLocal('accounts',[...accounts,{id,name,salt,passwordHash,avatar:'',admin:false}]);
+        const values=Object.fromEntries(['email','age','stage','school','goal','location'].map(k=>[k,String(data.get(k)||'').trim()]));
+        createProfile(id,values);
+        writeLocal('accounts',[...accounts,{id,name,salt,passwordHash,avatar:'',status:0}]);
       }
       onLogin(id);
     } catch {
@@ -53,12 +55,23 @@ export function AuthPanel({onLogin}) {
   return <>
     <span className="glyph"><CircleUserRound size={22}/></span>
     <h2 id="dialog-title">{mode==='login' ? 'Вход в профиль' : 'Создать профиль'}</h2>
-    <p className="dialog-lead">Демо-аккаунт хранится в этом браузере. Используйте тестовый пароль.</p>
+    <p className="dialog-lead">Данные остаются в этом браузере. Выберите отдельный пароль. Почта не подтверждается.</p>
     <div className="auth-options">{[['login','Вход'],['register','Регистрация']].map(([id,label])=><button className={'pill '+(mode===id?'active':'')} key={id}
       type="button" disabled={busy} aria-pressed={mode===id} onClick={()=>{setMode(id);setError('');form.current?.reset();}}>{label}</button>)}</div>
     <form className="auth-form" ref={form} onSubmit={submit}>
       <label>Никнейм<input name="name" autoComplete="username" maxLength="24" minLength="2" required placeholder="Например, beyond_24"/></label>
       <label>Пароль<input name="password" type="password" autoComplete={mode==='login'?'current-password':'new-password'} minLength="6" maxLength="128" required placeholder="От 6 символов"/></label>
+      {mode==='register' && <>
+      <label>Почта для связи · необязательно<input type="email" name="email" autoComplete="email" maxLength={180}/></label>
+      <h3>Ваши планы</h3>
+      <div className="form-split">
+       <label>Возраст<input type="number" name="age" min={12} max={99} required/></label>
+       <label>Город или страна<input name="location" maxLength={65}/></label>
+      </div>
+      <label>Чем вы сейчас занимаетесь?<select name="stage" required defaultValue=""><option value="">Выберите этап</option>{Object.entries(lifeStages).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Где учитесь? · необязательно<input name="school" maxLength={100} placeholder="Школа, колледж или университет"/></label>
+      <label>С чего хотите начать?<select name="goal" required defaultValue=""><option value="">Выберите цель</option>{Object.entries(careerGoals).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      </>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="button primary" disabled={busy} type="submit">{busy ? 'Подождите…' : mode==='login' ? 'Войти' : 'Зарегистрироваться'} <ArrowRight size={17}/></button>
     </form>
@@ -103,18 +116,13 @@ export function ProfilePanel({account,profile,onUpdate,onLogout}) {
   return <>
     <h2 id="dialog-title">Профиль</h2>
     <div className="profile-identity"><Avatar account={account} label={memberName(account,profile)}/>
-      <div><h3 className={account.admin ? 'admin-name' : ''}>{memberName(account,profile)} {account.admin && <ShieldCheck size={23} aria-label="Администратор"/>}</h3><span className="muted">@{memberHandle(account,profile)}{account.admin ? ' · Администратор · демо' : ''}</span></div>
+      <div><h3 className={account.admin ? 'admin-name' : ''}>{memberName(account,profile)} {account.admin && <ShieldCheck size={23} aria-label="Администратор"/>}</h3><span className="muted">@{memberHandle(account,profile)}{account.admin ? ' · Администратор' : ''}</span></div>
     </div>
     <section className="detail-section"><h3>Аватар</h3>
       <div className="presets">{presets.map((avatar,index)=><button className={'preset '+(account.avatar===avatar?'active':'')} key={avatar}
         disabled={uploading} onClick={()=>update({avatar})} aria-pressed={account.avatar===avatar} aria-label={'Выбрать аватар '+(index+1)}>{avatar}</button>)}</div>
       <input type="file" hidden ref={fileInput} accept="image/png,image/jpeg,image/webp,image/gif,image/avif" onChange={upload}/>
       <button className="button secondary" disabled={uploading} onClick={()=>fileInput.current.click()}><ImagePlus size={18}/> {uploading ? 'Загрузка…' : 'Загрузить фото'}</button>
-    </section>
-    <section className="detail-section">
-      <label className="admin-toggle"><span><b>Режим админа</b><small>Показывает оформление ника и значок роли.</small></span>
-        <input type="checkbox" role="switch" checked={account.admin} onChange={event=>update({admin:event.target.checked})}/>
-        <span className="switch-ui" aria-hidden="true"/></label>
     </section>
     {status && <p className="muted" role="status">{status}</p>}
     <button className="button secondary" onClick={onLogout}><LogOut size={17}/> Выйти</button>

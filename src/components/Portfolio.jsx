@@ -83,22 +83,20 @@ function WorkCard({work,children}) {
 }
 
 export function Portfolio({initialTab,account,workspace,onProfile,onInterest,onSkill,onWork,onDelete,onOpen,onAuth}) {
-  const [tab,setTab] = useState(initialTab ?? 'profile');
+  const [tab,setTab] = useState(initialTab ?? 'build');
   const [form,setForm] = useState(null);
   const [confirm,setConfirm] = useState('');
   const {profile,runs} = workspace;
   return <div className="platform-page">
-    <Intro label="My Portfolio" title="Портфолио" description="Соберите работы и навыки, которые хотите показать. Профиль хранится в этом браузере."
-      aside={<div className="platform-actions"><button className="button secondary" onClick={()=>onOpen('portfolio-preview','preview')}>Предпросмотр <ArrowUpRight size={16}/></button>
+    <Intro label="Мастерская" title="Портфолио" description="Превратите опыт в короткие кейсы для резюме, заявки или своего сайта. Скачайте подборку без публичного профиля."
+      aside={<div className="platform-actions"><button className="button secondary" onClick={()=>onOpen('portfolio-preview','preview')}>Собрать PDF <ArrowUpRight size={16}/></button>
         <button className="button secondary" onClick={onAuth}>{account?'Мой профиль':'Войти'}</button></div>}/>
     {!account && <p className="guest-note">Вы редактируете гостевое портфолио. Профиль аккаунта хранится отдельно.</p>}
-    <Sections group="portfolio-tab" label="Разделы портфолио" tabs={[['profile','О себе'],['works',`Работы · ${profile.works.length}`],['lab',`Симуляции · ${runs.length}`]]}
+    <Sections group="portfolio-tab" label="Разделы портфолио" tabs={[['build','Мастерская'],['profile','Навыки'],['works',`Работы · ${profile.works.length}`],['lab',`Симуляции · ${runs.length}`]]}
       value={tab} onChange={setTab}/>
+    {tab==='build'&&<Builder profile={profile} onProfile={onProfile} onWork={onWork} runs={runs} show={setTab}/>}
     {tab==='profile' && <div className="portfolio-columns">
-      {account ? <section className="portfolio-form glass"><h2>Данные для превью</h2>
-        <p className="platform-note">Имя, никнейм и описание берутся из профиля. Выберите интересы и навыки, которые хотите показать.</p>
-        <div className="platform-actions"><button className="button secondary" onClick={onAuth}>Редактировать профиль <ArrowUpRight size={16}/></button></div>
-      </section> : <ProfileFields profile={profile} onUpdate={onProfile}/>}
+      {account?<section className="folio-box"><h2>Какие навыки показать?</h2><p>Оставьте только те, которые можете подтвердить примером из работ. Отмеченные навыки войдут в PDF.</p></section>:<ProfileFields profile={profile} onUpdate={onProfile}/>}
       <div className="portfolio-stack">
         <Choices title="Карьерные интересы" items={fields} selected={profile.interests} onToggle={onInterest}/>
         <Choices title="Навыки" items={skills} selected={profile.skills} onToggle={onSkill}/>
@@ -125,8 +123,8 @@ export function Portfolio({initialTab,account,workspace,onProfile,onInterest,onS
     {tab==='lab' && <div className="portfolio-stack">
       {runs.length ? <div className="dashboard-panel glass">{runs.map(run=>{
         const lab = labs.find(item=>item.id===run.labId);
-        return lab && <LinkRow key={run.id} title={lab.title} note={lab.role+' · '+dateLabel(run.completedAt)} icon={FileText} onClick={()=>onOpen('lab-run',run.id)}/>;
-      })}</div> : <Empty title="Завершённых работ пока нет" text="Сданные кейсы Experience Lab появятся здесь автоматически."/>}
+        return lab && <LinkRow key={run.id} title={lab.title} note={(run.state||'Архив')+' · '+lab.role+' · '+dateLabel(run.completedAt)} icon={FileText} onClick={()=>onOpen('lab-run',run.id)}/>;
+      })}</div> : <Empty title="Завершённых работ пока нет" text="После сдачи выберите кейс в мастерской и оформите его для экспорта."/>}
     </div>}
   </div>;
 }
@@ -143,11 +141,51 @@ export function PortfolioPreview({account,workspace,onOpen}) {
     {profile.interests.length>0 && <section className="detail-section"><h3>Интересы</h3><div className="tag-list">{profile.interests.map(key=><span className="tag" key={key}>{fields[key]}</span>)}</div></section>}
     {profile.skills.length>0 && <section className="detail-section"><h3>Навыки</h3><div className="tag-list">{profile.skills.map(key=><span className="tag" key={key}>{skills[key]}</span>)}</div></section>}
     {visibleWorks.length>0 && <section className="detail-section"><h3>Работы</h3><div className="work-grid">{visibleWorks.map(work=><WorkCard key={work.id} work={work}/>)}</div></section>}
-    {runs.length>0 && <section className="detail-section"><h3>Практика Beyonders</h3>{runs.map(run=>{
-      const lab = labs.find(item=>item.id===run.labId);
-      return lab && <LinkRow key={run.id} title={lab.title} note={lab.role} icon={FileText} onClick={()=>onOpen('lab-run',run.id)}/>;
-    })}</section>}
-    {!profile.bio && !visibleWorks.length && !profile.skills.length && !profile.interests.length && !runs.length &&
+    {!profile.bio && !visibleWorks.length && !profile.skills.length && !profile.interests.length &&
       <p className="dialog-lead">Добавьте описание, навыки или первую работу, чтобы заполнить портфолио.</p>}
   </div>;
+}
+
+const prompts=[
+ ['title','Название проекта','Например, фестиваль колледжа'],
+ ['task','Задача','Какую проблему и для кого вы решали?'],
+ ['action','Личный вклад','Что сделали именно вы? Какие инструменты использовали?'],
+ ['result','Результат','Что изменилось? Если нет метрик, опишите готовый материал и ограничения.'],
+ ['url','Подтверждение · необязательно','https://…']
+];
+function Builder({profile,onProfile,onWork,runs,show}){
+ const draft=profile.caseDraft||{};
+ const patch=(key,value)=>onProfile({caseDraft:{...draft,[key]:value}});
+ const [error,set]=useState('');
+ const description=prompts.slice(1,4).map(([k,t])=>draft[k]?.trim()?t+' — '+draft[k].trim():'').filter(Boolean).join('\n\n');
+ const works=orderedWorks(profile.works).filter(w=>!w.hidden);
+ function save(e){
+  e.preventDefault();
+  if(prompts.slice(0,4).some(([k])=>!draft[k]?.trim()))return set('Заполните все части кейса.');
+  if(draft.url&&!/^https?:\/\//i.test(draft.url))return set('Ссылка должна начинаться с https:// или http://');
+  onWork({type:'project',date:'',title:draft.title.trim(),description,url:draft.url||''});
+  onProfile({caseDraft:{}});show('works');
+ }
+ function download(){
+  const body=works.map(w=>[w.title,w.date,w.description,w.url].filter(Boolean).join('\n')).join('\n\n———\n\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));a.download='Portfolio.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ }
+ return <div className="portfolio-columns">
+ <form className="portfolio-form glass" onSubmit={save}>
+  <h2>Соберите кейс</h2>
+  {!!runs.length&&<label className="platform-field">Начать с практики<select value="" onChange={e=>{
+   const r=runs.find(r=>r.id===e.target.value),lab=labs.find(l=>l.id===r?.labId);
+   if(lab&&(!Object.values(draft).some(Boolean)||confirm('Заменить черновик?')))onProfile({caseDraft:{title:lab.title,task:lab.scenario.slice(0,480),action:r.answers.map(a=>a.note).join(' ').slice(0,480)}});
+  }}><option value="">Выбрать работу</option>{runs.map(r=><option key={r.id} value={r.id}>{labs.find(l=>l.id===r.labId)?.title} · {r.state||'Архив'} · {dateLabel(r.completedAt)}</option>)}</select></label>}
+  {prompts.map(([k,t,p])=><label className="platform-field" key={k}><span>{t}</span>
+   {k==='title'||k==='url'?<input type={k==='url'?'url':'text'} required={k==='title'} maxLength={k==='title'?110:350} value={draft[k]||''} placeholder={p} onChange={e=>patch(k,e.target.value)}/>:<textarea rows="3" required maxLength={480} placeholder={p} value={draft[k]||''} onChange={e=>patch(k,e.target.value)}/>}
+  </label>)}
+  {error&&<p role="alert">{error}</p>}<button className="button primary">Добавить в подборку</button>
+ </form>
+ <div className="portfolio-stack">
+  <article className="folio-box"><small className="eyebrow">Как это будет выглядеть</small><h2>{draft.title||'Ваш проект'}</h2><p style={{whiteSpace:'pre-wrap'}}>{description||'Заполните поля, чтобы увидеть готовое описание. Черновик сохраняется автоматически.'}</p></article>
+  <article className="folio-box"><h3>В подборке · {works.length}</h3><p>Кейсы из практики попадают в экспорт после добавления через мастерскую. Включайте только завершённые работы. В разделе «Работы» можно скрыть лишнее или закрепить лучший проект.</p>
+   <button className="button secondary" disabled={!works.length} onClick={download}>Скачать текст</button>
+  </article>
+ </div></div>
 }

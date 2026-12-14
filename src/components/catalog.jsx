@@ -1,3 +1,4 @@
+import {media} from '../data/media';
 import {useState,useEffect} from 'react';
 import {Plate} from './Plate';
 import { ArrowRight, BookOpen, BriefcaseBusiness, Compass, Flame, GraduationCap, MapPin, Trophy } from 'lucide-react';
@@ -9,7 +10,7 @@ import { ArrowDot, EmptyState, MajorGlyph, Reveal, campusAsset, matches } from '
 
 export const pages = {
   majors:{label:'Специальности',title:'Найдите своё направление',description:'Изучите программы, профессии и университеты по всему миру.',search:'Поиск специальности или профессии', icon:BookOpen},
-  universities:{label:'Университеты',title:'Университеты мира',description:'Сравните программы, кампусы, конкурс и возможности финансирования.',search:'Поиск по вузу, стране или программе…', icon:GraduationCap},
+  universities:{label:'Университеты',title:'Университеты мира',description:'Изучайте кампусы и программы. Уточняйте условия приёма у организаторов.',search:'Поиск по вузу, стране или программе…', icon:GraduationCap},
   colleges:{label:'Колледжи',title:'Колледжи и политехникумы',description:'Изучите прикладные направления. Уровень образования и условия поступления различаются по странам.',search:'Колледж, город или специальность…',icon:GraduationCap},
   awards:{label:'Олимпиады',title:'Награды и олимпиады',description:'Международные соревнования и проекты для школьников и студентов.',search:'Поиск по названию, уровню или специальности…', icon:Trophy},
   test:{label:'Профориентация',title:'Профориентация',icon:Compass},
@@ -36,26 +37,29 @@ function averageSalary(roles) {
 }
 
 export function AtlasHero({ onExplore, onTest, search, onOpportunities }) {
-  return <section className="atlas-hero glass" aria-labelledby="hero-title">
-    <div className="hero-main">
-      <div className="hero-content"><div aria-hidden="true" className="orbital-art"/>
-        <small className="art-credit"><a href={campuses.mit[1].source} target="_blank" rel="noreferrer">MIT · Lucy Li</a> / <a href={campuses.mit[1].license} target="_blank" rel="noreferrer">CC BY-SA 3.0</a> · кадр, ч/б</small>
-        <div className="eyebrow hero-eyebrow">Международный атлас образования</div>
-        <h1 id="hero-title">Найди своё<br/>направление.</h1>
-        <p>{onOpportunities ? 'Найди программу или стажировку, попробуй профессию на практике и собери работы в портфолио.' : 'Сравни специальности и университеты. Узнай, кем можно работать и с чего начать.'}</p>
-        <div className="hero-actions">
-          {onOpportunities ? <button className="button primary" onClick={onOpportunities}>Найти возможность <ArrowRight size={17}/></button>
-            : <button className="button primary" onClick={onExplore}>Смотреть специальности <ArrowRight size={17}/></button>}
-          <button className="button secondary" onClick={onTest}><Compass size={17}/> Пройти тест</button>
-          {onOpportunities && <button className="button secondary" onClick={onExplore}>Специальности</button>}
-        </div>
-      </div>
-      <dl className="atlas-metrics" aria-label="Объём каталога">
-        {atlasMetrics.map(([total,label])=><div key={label}><dt>{label}</dt><dd>{total}</dd></div>)}
-      </dl>
+  const [index,slide]=useState(0);
+  const frames=[['bologna',0],['delft',1],['eth',1],['tokyo',0]];
+  const [id,n]=frames[index],photo=campuses[id][n],place=universities.find(u=>u.id===id);
+  return <>
+   <section className="feature" aria-labelledby="hero-title">
+    <img key={photo.file} className="feature-art" fetchPriority="high" src={campusAsset(photo.file)} alt={photo.caption}/>
+    <div className="feature-copy">
+     <div className="eyebrow"><i/> Атлас образования и карьеры</div>
+     <h1 id="hero-title">Найди своё<br/><em>направление.</em></h1>
+     <p>Сравни программы, примерь профессию и собери первый проект для портфолио.</p>
+     <div className="platform-actions">
+      <button className="button primary" onClick={onTest}>Пройти тест <ArrowRight size={17}/></button>
+      <button className="button secondary" onClick={onExplore}>Специальности</button>
+     </div>
     </div>
-    <div className="hero-search">{search}</div>
-  </section>;
+    <div className="slide-bar">
+     <div aria-live="polite"><b>{place.city} · {place.name}</b><small><a href={photo.source} target="_blank" rel="noreferrer">{photo.author||'Wikimedia Commons'}</a> {photo.license&&<a href={photo.license} target="_blank" rel="noreferrer">Лицензия</a>}</small></div>
+     <button aria-label="Предыдущий кампус" onClick={()=>slide((index+3)%4)}>←</button>
+     <button aria-label="Следующий кампус" onClick={()=>slide((index+1)%4)}>→</button>
+    </div>
+   </section>
+   <div className="index-bar">{search}<div>{atlasMetrics.map(([n,label],i)=><a href={['#majors','#universities','#colleges','#universities'][i]} key={label}><b>{n}</b> {label}</a>)}</div></div>
+  </>;
 }
 
 export function PageHero({ page }) {
@@ -83,7 +87,7 @@ export function MajorCard({major,onOpen}) {
     <div className="card-foot major-foot">
       <div className="salary-stat">
         <strong>${averageSalary(major.roles)} тыс.</strong>
-        <small>USD/год · демо</small>
+        <small>USD/год · пример</small>
       </div>
       <div className="major-counts">
         <span><BriefcaseBusiness size={14}/>{countLabel(major.roles.length,{one:'профессия',few:'профессии',many:'профессий'})}</span>
@@ -95,10 +99,10 @@ export function MajorCard({major,onOpen}) {
 
 function UniversityCard({university,onOpen}) {
   const country = countries[university.country];
-  const cover = campuses[university.id]?.[0];
+  const cover = campuses[university.id]?.[0]||media(university.id)[0];
   return <button className={'university-card glass ' + (country.hot ? 'hot' : '')} data-spotlight onClick={() => onOpen('university',university.id)}>
     <div className="campus-cover">
-      {cover ? <img src={campusAsset(cover.file)} alt="" loading="lazy"/> : <Plate school={university}/>}
+      {cover ? <img src={cover.image||campusAsset(cover.file)} alt="" loading="lazy"/> : <Plate school={university}/>}
     </div>
     <div className="university-card-body">
       <div className="university-heading">
@@ -111,17 +115,14 @@ function UniversityCard({university,onOpen}) {
         {university.programs.slice(0,3).map(id => <span className="tag" key={id}>{majorById[id].name}</span>)}
         {university.programs.length > 3 && <span className="tag">+{university.programs.length-3}</span>}
       </div>
-      {university.rank ? <div className="university-metrics">
-        <span><b>#{university.rank}</b> мировой рейтинг</span>
-        <span><b>{university.acceptance}%</b> поступление</span>
-      </div> : <div className="university-metrics"><span>Программ в атласе · {university.programs.length}</span><span>Демо</span></div>}
+      <div className="university-metrics"><span>Программ в атласе · {university.programs.length}</span><span>{cover?'Фотогалерея':'Подробнее'} ↗</span></div>
     </div>
   </button>;
 }
 
 function AwardCard({award,onOpen}) {
   return <button className="award-card glass" data-spotlight onClick={() => onOpen('award',award.id)}>
-    <div className="card-top"><span className="glyph"><Trophy size={20}/></span><ArrowDot/></div>
+    <div className="award-print">{award.short}<ArrowDot/></div>
     <span className="card-category">{award.kind} · {award.level}</span>
     <h3>{award.name}</h3>
     <p>{award.description}</p>
@@ -146,8 +147,8 @@ export function Catalog({ page, query, category, sort, setCategory, setSort, res
   } else if (schools) {
     items = pool.filter(u => (!subject||u.programs.includes(subject)) && (category === 'all' || (category === 'hot' && countries[u.country].hot) || category === u.country) &&
       matches(query,u.name,u.short,u.city,countries[u.country].name,...u.programs.flatMap(id => [majorById[id].name,majorById[id].ru])));
-    if (sort === 'rank') items.sort((a,b) => (a.rank??Infinity) - (b.rank??Infinity));
-    if (sort === 'rate') items.sort((a,b) => (b.acceptance??-1) - (a.acceptance??-1));
+    if(sort==='name') items.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+    if(sort==='count') items.sort((a,b)=>b.programs.length-a.programs.length);
     options = [{value:'hot',label:'Популярные',hot:true}];
     render = university => <UniversityCard university={university} onOpen={onOpen}/>;
   } else {
@@ -173,8 +174,8 @@ export function Catalog({ page, query, category, sort, setCategory, setSort, res
           <option value="">Все специальности</option>
           {majors.filter(m=>pool.some(u=>u.programs.includes(m.id))).sort((a,b)=>a.ru.localeCompare(b.ru,'ru')).map(m=><option key={m.id} value={m.id}>{m.ru}</option>)}
         </select>
-        {page==='universities' && <select aria-label="Сортировка вузов"  value={sort} onChange={event=>setSort(event.target.value)}>
-          <option value="default">По умолчанию</option><option value="rank">По рейтингу</option><option value="rate">По проценту поступления</option>
+        {schools && <select aria-label="Сортировка вузов"  value={sort} onChange={event=>setSort(event.target.value)}>
+          <option value="default">По умолчанию</option><option value="name">По названию</option><option value="count">По числу программ</option>
         </select>}
       </div>}
       <span className="result-count" aria-live="polite">Найдено {items.length}</span>
@@ -189,7 +190,7 @@ export function Catalog({ page, query, category, sort, setCategory, setSort, res
 export function TestCallout({onTest}) {
   return <Reveal><div className="test-callout glass" data-spotlight>
     <span className="glyph"><Compass size={21}/></span>
-    <div><h3>С чего начать?</h3><p>Ответьте на 24 вопроса и получите четыре направления для изучения.</p></div>
+    <div><h3>С чего начать?</h3><p>Ответьте на 120 вопросов и получите четыре направления для изучения.</p></div>
     <button className="button secondary" onClick={onTest}>Открыть профориентацию <ArrowRight size={17}/></button>
   </div></Reveal>;
 }

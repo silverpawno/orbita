@@ -75,3 +75,26 @@ export function memberHandle(account,profile) {
 export function memberName(account,profile) {
   return profile.displayName || memberHandle(account,profile) || 'Моё портфолио';
 }
+
+// Local adapter. In production the server must enforce status and ownership.
+export function createProfile(id,values){
+ const key=storageKey({id});
+ const next={...empty,profile:{...empty.profile,...values}};
+ writeLocal(key,next);
+ snapshots.set(key,next);
+}
+export function inbox(admin){
+ if(admin?.status!==1)return [];
+ return [null,...readLocal('accounts',[])].flatMap(owner=>{
+  const {runs,tickets=[]}=get(storageKey(owner));
+  return [...runs.filter(r=>r.state),...tickets].map(item=>({item,owner}));
+ }).sort((a,b)=>b.item.completedAt.localeCompare(a.item.completedAt));
+}
+export function moderate(admin,owner,item,state,reply){
+ if(admin?.status!==1||!reply.trim())throw Error('Нужны права администратора и комментарий.');
+ const key=storageKey(owner),ws=get(key),field=item.labId?'runs':'tickets';
+ const next={...ws,[field]:ws[field].map(r=>r.id===item.id?{...r,state,reply:reply.trim(),reviewer:admin.name}:r)};
+ writeLocal(key,next);
+ snapshots.set(key,next);
+ listeners.forEach(fn=>fn());
+}

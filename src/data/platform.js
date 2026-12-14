@@ -1,3 +1,4 @@
+import {awards} from './awards';
 export const skills = {
   research:'Исследование', analytics:'Анализ данных', strategy:'Стратегия', writing:'Деловое письмо',
   editing:'Редактура', finance:'Финансовое моделирование', negotiation:'Переговоры', law:'Правовой анализ',
@@ -10,61 +11,39 @@ export const fields = {
   law:'Право', media:'Медиа', it:'IT', design:'Дизайн', management:'Менеджмент',
 };
 
-export const formats = {online:'Онлайн', onsite:'Очно', hybrid:'Гибрид'};
+export const formats = {online:'Онлайн', varies:'По программе', onsite:'Очно', hybrid:'Гибрид'};
 export const opportunityTypes = {
   olympiad:'Олимпиада', internship:'Стажировка', hackathon:'Хакатон', case:'Кейс-чемпионат',
   contest:'Международный конкурс', research:'Исследовательская программа', education:'Образовательная программа',
 };
 
-// Dates and organizers are fixtures. Links point to separately identified resources.
-const opportunitiesData = [
-  ['signal','Signal Data Olympiad','olympiad','Казахстан','online',15,19,'2026-12-10','2026-12-19',['it','finance'],['analytics','research'],
-    'Разобрать набор городских данных и защитить выводы перед жюри. Первый тур индивидуальный, финал проходит в командах.',
-    ['Учёба в школе или колледже','Базовые навыки работы с таблицами','Аналитическая заметка на одну страницу'],'https://www.kaggle.com/learn','Практикум по данным'],
-  ['stage','Stagepass Media Sprint','contest','Международная','online',16,24,'2026-12-09','2026-12-23',['marketing','media'],['writing','experiment','editing'],
-    'Собрать коммуникационную кампанию независимого фестиваля за выходные. На финале участники сравнивают стратегии и риски.',
-    ['Команда до трёх человек','Медиаплан и два эскиза','Английский от B1 для презентации'],'https://www.adsoftheworld.com/','Примеры рекламных кампаний'],
-  ['border','Cross-Border Policy Workshop','education','Нидерланды','hybrid',17,26,'2026-12-06','2027-01-12',['relations','law'],['research','negotiation','writing'],
-    'Сформулировать позицию по межрегиональному соглашению и пройти серию переговоров в малой группе.',
-    ['Мотивационное письмо до 350 слов','Английский от B2','Готовность участвовать в групповых сессиях'],'https://www.un.org/en/mun','Материалы по модели ООН'],
-  ['pixel','Pixel Access Jam','hackathon','Германия','online',15,28,'2026-12-11','2026-12-27',['design','it'],['ux','prototyping','engineering'],
-    'Переработать цифровой сервис для пользователей с разными потребностями и показать доступный интерактивный прототип.',
-    ['Можно прийти без команды','Прототип или репозиторий','Короткое объяснение, как проверялась доступность'],'https://www.w3.org/WAI/','Рекомендации по доступности'],
-  ['north','Northline Strategy Cup','case','Узбекистан','onsite',17,25,'2026-12-07','2027-01-22',['business','finance','management'],['strategy','finance','presenting'],
-    'За 48 часов выбрать рынок для выхода небольшого производителя, посчитать экономику и защитить пилотный запуск.',
-    ['Команда 2–4 человека','Один расчётный файл и пять слайдов','Финальная защита в Ташкенте'],'https://www.strategyzer.com/library','Материалы по бизнес-моделям'],
-  ['result','Result Studio Internship','internship','Казахстан','hybrid',18,27,'2026-12-11','2026-12-21',['media','marketing'],['editing','writing','analytics'],
-    'Четырёхнедельная редакционная стажировка с наставником. Участники собирают данные для материала и отвечают за выпуск одной публикации.',
-    ['Два образца текста или видео','Доступность 12 часов в неделю','Рабочий русский, чтение на английском'],'https://www.poynter.org/','Ресурсы по журналистике'],
-  ['city','Open Cities Research Fellowship','research','Финляндия','hybrid',18,28,'2026-11-30','2027-02-05',['relations','design','it'],['research','analytics','ux'],
-    'Исследовать, где горожане теряют время в цифровых и физических сервисах. На выходе — карта наблюдений и воспроизводимый отчёт.',
-    ['Предложение исследования на одну страницу','Английский от B2','Готовность вести журнал наблюдений'],'https://www.openstreetmap.org/','Открытые геоданные'],
-  ['ledger','Ledger Junior Challenge','olympiad','Польша','online',15,19,'2026-11-26','2027-01-10',['finance','business'],['finance','analytics'],
-    'Разобрать отчётность малого предприятия и сравнить три сценария денежного потока в условиях ограниченного бюджета.',
-    ['Участие индивидуальное','Табличный редактор','Регистрация через школу или колледж'],'https://www.khanacademy.org/economics-finance-domain','Материалы по финансам'],
-  ['brief','Public Interest Legal Brief','contest','Международная','online',17,27,'2026-12-04','2027-02-16',['law','relations'],['law','writing','research'],
-    'Подготовить правовую позицию по вымышленному спору об открытых данных. Финальный раунд включает вопросы к обеим сторонам.',
-    ['Краткий меморандум на английском','Команда 1–3 участника','Цитаты из выданного пакета материалов'],'https://www.courtlistener.com/','Примеры судебных документов'],
-  ['relay','Relay Product Residency','internship','Эстония','online',18,30,'2026-12-11','2027-01-18',['management','business','it'],['product','planning','management'],
-    'За шесть недель собрать запросы пользователей и провести ограниченный пилот продукта в небольшой распределённой команде.',
-    ['Описание одного командного проекта','Доступность 15 часов в неделю','Короткое интервью с наставником'],'https://www.atlassian.com/team-playbook','Ресурсы для продуктовых команд'],
-  ['frame','Frame Editorial Workshop','education','Грузия','onsite',16,24,'2026-11-27','2027-02-02',['media','design'],['editing','prototyping','research'],
-    'Собрать публичную историю вокруг данных и отредактировать визуальную последовательность для читателя без профессиональной подготовки.',
-    ['Одна идея материала','Собственный ноутбук','Готовность к двум очным дням в Тбилиси'],'https://www.datawrapper.de/academy','Практикум по редакционной визуализации'],
-  ['bridge','Bridge Ops Hack','hackathon','Узбекистан','onsite',17,26,'2026-12-08','2027-01-30',['management','it','business'],['planning','engineering','management'],
-    'Команда перестраивает процесс регистрации волонтёров: описывает сбои, собирает прототип и моделирует нагрузку на мероприятии.',
-    ['Команда до четырёх человек','Демо за три минуты','Можно работать с прототипом без кода'],'https://devpost.com/hackathons','Каталог публичных хакатонов'],
-  ['survey','Audience Signals Fellowship','research','Международная','online',18,27,'2026-11-27','2027-03-08',['marketing','media','business'],['analytics','experiment','research'],
-    'Проверить гипотезу о поведении аудитории, составив небольшое исследование по выданной выборке и спроектировав следующий тест.',
-    ['Короткое описание гипотезы','Работа с таблицами','Два созвона с наставником'],'https://www.pewresearch.org/','Примеры исследований аудитории'],
-  ['balance','Balance Operations Cup','case','Польша','hybrid',18,28,'2026-12-10','2027-02-14',['management','finance'],['planning','finance','strategy'],
-    'Снизить потери сервиса доставки при росте заказов и заранее защитить сервисные показатели от ухудшения.',
-    ['Команда 2–4 человека','Таблица с допущениями','Двухминутное выступление на финале'],'https://www.mindtools.com/','Справочные материалы по управлению'],
-];
-
-export const opportunities = opportunitiesData.map(([id,title,type,country,format,minAge,maxAge,published,deadline,areas,competencies,summary,requirements,url,resource]) => ({
-  id,title,type,country,format,minAge,maxAge,published,deadline,areas,skills:competencies,summary,requirements,url,resource,
-}));
+// Reference directory. Dates are personal targets, never inferred admissions deadlines.
+const topics={
+ imo:'it',ioi:'it',ipho:'it',isef:'it design',breakthrough:'media marketing',ieo:'finance business',
+ igem:'management media',icpc:'it',james:'design it',hult:'business management marketing',moot:'law relations'
+};
+const directory=[
+ ['hu-study','Stipendium Hungaricum','education','onsite','business relations it','research writing','Подбор программ в Венгрии. Сверьте доступные для своей страны направления и порядок подачи.','https://stipendiumhungaricum.hu/','Проверьте требования направляющей стороны'],
+ ['de-study','DAAD · Scholarships & Funding','education','varies','it design business','research writing','Навигатор по финансированию учёбы и исследований в Германии.','https://www.daad.de/en/studying-in-germany/scholarships/','Уточните допустимый уровень обучения'],
+ ['tr-study','Türkiye Scholarships','education','onsite','management relations media','writing presenting','Изучите программы обучения в Турции и условия конкурсного отбора.','https://www.turkiyeburslari.gov.tr/','Сравните языки обучения и доступные направления'],
+ ['ca-study','EduCanada · International scholarships','education','varies','finance business law','analytics writing','Каталог международных стипендий и обменов в Канаде.','https://www.educanada.ca/scholarships-bourses/index.aspx?lang=eng','Проверьте страну и порядок номинации'],
+ ['forage','Forage','education','online','business design it marketing law finance','analytics strategy writing','Виртуальные пробы профессий с заданиями от компаний. Выберите роль и сравните свой подход с примером.','https://www.theforage.com/','Подберите программу по роли и языку'],
+ ['unicef','UNICEF Careers','internship','varies','relations media management law','research writing planning','Стажировки в разных подразделениях ЮНИСЕФ. Изучите список вакансий и требования к образованию и языкам.','https://www.unicef.org/careers/internships','Проверьте условия конкретной вакансии'],
+ ['gsoc','Google Summer of Code','education','online','it','engineering planning','Проект с наставником в сообществе открытого исходного кода. Начните с изучения организаций и задач.','https://summerofcode.withgoogle.com/','Изучите правила текущего цикла и требования к участникам'],
+ ['cfa','CFA Institute Research Challenge','case','varies','finance business','analytics finance presenting','Командный анализ компании и защита инвестиционного исследования. Узнайте о локальном этапе через университет.','https://www.cfainstitute.org/insights/events/research-challenge','Проверьте участие своего вуза'],
+ ['kaggle','Kaggle Competitions','contest','online','it finance','analytics experiment','Задачи с наборами данных и открытыми критериями оценки. Сравните форматы исследовательских и учебных соревнований.','https://www.kaggle.com/competitions','Проверьте правила команды и использования данных'],
+ ['mlh','Major League Hacking','hackathon','varies','it design management','engineering prototyping presenting','Календарь студенческих хакатонов. Выберите конкретную площадку, посмотрите тему и условия участия.','https://mlh.io/','Уточните уровень подготовки и формат участия']
+].map(([id,title,type,format,areas,skills,summary,url,level])=>({id,title,type,format,areas:areas.split(' '),skills:skills.split(' '),summary,url,level}));
+export const opportunities=[...directory,...awards.map(a=>({
+ id:'award-'+a.id,title:a.name,type:a.id==='isef'?'research':a.id==='hult'?'case':a.kind==='Олимпиада'?'olympiad':'contest',
+ format:'varies',areas:topics[a.id].split(' '),skills:a.id==='ioi'||a.id==='icpc'?['engineering','analytics']:['research','presenting'],
+ level:a.level,summary:a.description,url:a.site,window:a.window
+}))].map(item=>({...item,country:({'hu-study':'Венгрия','de-study':'Германия','tr-study':'Турция','ca-study':'Канада'})[item.id]||'Международная',published:'2026-12-14',deadline:'',
+ requirements:[item.level,item.window||'Проверьте актуальный набор и даты на официальной странице','Сверьте страну участия, возраст, язык и правила подачи.'],
+ resource:'Перейти к организатору'}));
+export function personalList(workspace){
+ return opportunities.map(item=>({...item,deadline:workspace.targets?.[item.id]||''}));
+}
 
 export const careers = [
   ['business-analyst','Бизнес-аналитик','business','Сравнивает рынки, процессы и экономику решений, чтобы бизнес мог выбрать следующий шаг.',
@@ -117,6 +96,7 @@ export const careers = [
 }));
 
 export function dateLabel(date) {
+  if(!date)return 'Срок не задан';
   return new Intl.DateTimeFormat('ru',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date));
 }
 
@@ -142,5 +122,9 @@ export function rankMatches(items, profile, missing = []) {
 }
 
 export function eligible(item, age) {
-  return !age || (Number(age) >= item.minAge && Number(age) <= item.maxAge);
+  if(!age)return true;
+  if(item.id==='unicef'||item.id==='gsoc')return Number(age)>=18;
+  if(item.level?.startsWith('Студенты'))return Number(age)>=16;
+  if(item.level==='Школьники'||item.level==='Подростки')return Number(age)<20;
+  return true;
 }

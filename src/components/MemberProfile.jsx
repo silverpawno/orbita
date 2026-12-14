@@ -3,11 +3,11 @@ import { ArrowUpRight, Bookmark, Camera, Compass, FlaskConical, UserRound } from
 import { Avatar } from './account';
 import { Intro, LinkRow } from './platform-ui';
 import { memberName, memberHandle, lifeStages, careerGoals } from '../data/workspace';
-import { fields, skills } from '../data/platform';
+import { fields, skills, opportunities } from '../data/platform';
 
 export function MemberEditor({ profile, account, onSave }) {
   const [draft,setDraft] = useState({
-    displayName:profile.displayName,userHandle:profile.userHandle,location:profile.location,
+    email:profile.email??"",school:profile.school??"",displayName:profile.displayName,userHandle:profile.userHandle,location:profile.location,
     stage:profile.stage,goal:profile.goal,bio:profile.bio,age:profile.age,
   });
   const [status,setStatus] = useState('');
@@ -28,6 +28,8 @@ export function MemberEditor({ profile, account, onSave }) {
     <div className="member-fields">
       <label className="platform-field"><span>Имя для отображения</span><input value={draft.displayName} onChange={change('displayName')} maxLength={55} autoComplete="name" placeholder={account.name}/></label>
       <label className="platform-field"><span>Никнейм профиля</span><input value={draft.userHandle} onChange={change('userHandle')} maxLength={25} placeholder={'@'+account.name}/></label>
+      <label className="platform-field"><span>Учебное заведение</span><input value={draft.school} onChange={change('school')} maxLength={100}/></label>
+      <label className="platform-field"><span>Почта</span><input type="email" value={draft.email} onChange={change('email')} maxLength={180}/></label>
       <label className="platform-field"><span>Город или страна</span><input value={draft.location} onChange={change('location')} maxLength={65} placeholder="Например, Алматы, Казахстан"/></label>
       <label className="platform-field"><span>Возраст</span><input type="number" min="12" max="99" value={draft.age} onChange={change('age')} /></label>
       <label className="platform-field"><span>Где учитесь или работаете</span><select aria-label="Где учитесь или работаете" value={draft.stage} onChange={change('stage')}><option value="">Укажите этап</option>{Object.entries(lifeStages).map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label>
@@ -53,6 +55,8 @@ export function ProfilePage({account,workspace,onSave,onSettings,onAuth,onNaviga
           <p>@{memberHandle(account,profile)}{profile.location && ' · '+profile.location}{profile.stage && ' · '+lifeStages[profile.stage]}</p></div>
       </div>
       <div className="platform-actions">
+        {account.admin&&<a className="button primary" href="#admin">Панель администратора</a>}
+        <a className="button secondary" href="#contact">Связь с администрацией</a>
         <button className="button secondary" onClick={onSettings}><Camera size={16}/> Фото и аккаунт</button>
         <button className="button secondary" onClick={()=>onNavigate('portfolio')}>Моё портфолио <ArrowUpRight size={16}/></button>
       </div>
@@ -70,7 +74,7 @@ export function ProfilePage({account,workspace,onSave,onSettings,onAuth,onNaviga
         </section>
         <section className="dashboard-panel glass">
           <div className="panel-heading"><h2>Активность</h2><UserRound size={16}/></div>
-          <LinkRow title="Сохранённые возможности" note={String(saved.length)} icon={Bookmark} onClick={()=>onNavigate('opportunities','saved')}/>
+          <LinkRow title="Сохранённые возможности" note={String(saved.filter(id=>opportunities.some(o=>o.id===id)).length)} icon={Bookmark} onClick={()=>onNavigate('opportunities','saved')}/>
           <LinkRow title="Сданные кейсы" note={String(runs.length)} icon={FlaskConical} onClick={()=>onNavigate('lab','history')}/>
           <LinkRow title="Мой план" icon={Compass} onClick={()=>onNavigate('opportunities','plan')}/>
         </section>

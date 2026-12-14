@@ -12,7 +12,7 @@ function Cover({post,credit=false}){
  </figure>
 }
 function Reader({post}){
- return <article className="reading">
+ return <article className="reading folio-box">
   <div className="eyebrow">Beyonders / {post.tag}</div><h1>{post.title}</h1>
   <Cover post={post} credit/>
   {post.body.split('\n').map((line,i)=>{
@@ -22,7 +22,7 @@ function Reader({post}){
   {post.photos?.map((src,i)=><img key={i} src={src} alt={'Иллюстрация '+(i+1)}/>)}
  </article>
 }
-async function resize(file){
+export async function resize(file){
  const bitmap=await createImageBitmap(file);
  const canvas=document.createElement('canvas');
  const scale=Math.min(1,1300/Math.max(bitmap.width,bitmap.height));
@@ -31,10 +31,10 @@ async function resize(file){
  bitmap.close();
  return canvas.toDataURL('image/jpeg',.8);
 }
-export default function Journal({account}){
- const admin=import.meta.env.DEV && account?.admin;
- const key='edition.'+account?.id;
- const [list,setList]=useState(()=>admin?readLocal(key,published):published);
+export default function Journal({account,editing=false}){
+ const admin=editing && account?.status===1;
+ const key='edition.shared.v1';
+ const [list,setList]=useState(()=>readLocal(key,admin?readLocal('edition.'+account.id,published):published));
  const [draft,edit]=useState(null),[post,open]=useState(null),[query,search]=useState('');
  const [error,warn]=useState(''),[busy,load]=useState(false);
  const ref=useRef();
@@ -92,7 +92,7 @@ export default function Journal({account}){
  if(post)return <section className="journal"><button className="button secondary" onClick={()=>open(null)}>← Все темы</button><Reader post={post}/></section>
  const results=list.filter(p=>matches(query,p.title,p.body,p.tag));
  return <section className="journal">
-  <header className="platform-intro"><div><div className="eyebrow">Beyonders / Journal</div><h1>Обсуждение</h1><p>Разборы от редакции о выборе профессии и первых проектах. Только для чтения.</p></div></header>
+  <header className="platform-intro"><div><div className="eyebrow">Beyonders / Journal</div><h1>Обсуждение</h1><p>Разборы от редакции о выборе профессии и первых проектах. </p></div></header>
   {admin&&<div className="editor glass"><p>Локальная редакция. Для публикации замените src/data/discussion.json экспортом и обновите сайт.</p>
    <div className="tag-list"><button className="button primary" onClick={()=>edit({title:'',tag:'Практика',body:''})}>Новая тема</button><button className="button secondary" onClick={download}>Экспорт JSON</button></div>{error}</div>}
   <input type="search" aria-label="Поиск тем" placeholder="Поиск по темам и рубрикам" value={query} onChange={e=>search(e.target.value)}/>

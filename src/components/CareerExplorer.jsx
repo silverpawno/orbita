@@ -79,7 +79,7 @@ export function CareerDetail({career,profile,toggleSkill,onOpen}) {
       </section>
       <section className="detail-section"><h3>{missing.length?'Практика для этих навыков':'Практика по направлению'}</h3>
         {relatedLabs.map(lab=><LinkRow key={lab.id} title={lab.title} note={lab.role} icon={Target} onClick={()=>onOpen('lab',lab.id)}/>)}
-        {relatedOps.map(item=><LinkRow key={item.id} title={item.title} note="Демо-возможность" icon={BriefcaseBusiness} onClick={()=>onOpen('opportunity',item.id)}/>)}
+        {relatedOps.map(item=><LinkRow key={item.id} title={item.title} note="Программа или конкурс" icon={BriefcaseBusiness} onClick={()=>onOpen('opportunity',item.id)}/>)}
         {!relatedOps.length && <p className="muted">Открытых возможностей по текущему возрасту и профилю пока нет.</p>}
       </section>
     </>}

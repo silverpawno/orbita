@@ -1,95 +1,52 @@
-import { useEffect,useRef } from 'react';
-import { ArrowLeft, ArrowRight, Compass, RotateCcw, Sparkles } from 'lucide-react';
-import { analyzeCareer, options, questions, traits } from '../data/career';
-import { ArrowDot, MajorGlyph, Reveal } from './ui';
-import { UniversityLink } from './details';
-
-export const initialTest = {stage:'intro',step:0,answers:[]};
-
-export function CareerTest({ state,setState,onOpen }) {
-  const {stage,step,answers} = state;
-  const title = useRef(null);
-  const navigated = useRef(false);
-  useEffect(() => {
-    if (navigated.current) title.current?.focus({preventScroll:true});
-    navigated.current = true;
-  },[stage,step]);
-
-  if (stage === 'intro') return <section className="career-intro glass" data-spotlight>
-    <div className="test-intro-art" aria-hidden="true"><Compass strokeWidth={0.55}/></div>
-    <div className="career-intro-content">
-      <div className="eyebrow"><Compass size={16}/> БЕСПЛАТНАЯ ПРОФОРИЕНТАЦИЯ</div>
-      <h1 ref={title} tabIndex={-1}>Какое направление<br/>подходит вам?</h1>
-      <p>Разберите свои интересы, стиль мышления и реакцию на неопределённость. В конце получите четыре специальности и список университетов по каждой.</p>
-      <button className="button primary" onClick={()=>setState({...state,stage:'questions'})}>Начать тест <ArrowRight size={18}/></button>
-      <div className="test-intro-meta"><span>24 вопроса</span><span>Около 7 минут</span><span>Без регистрации</span></div>
-    </div>
-  </section>;
-  if (stage === 'result') {
-    const result = analyzeCareer(answers);
-    return <Results result={result} title={title} onOpen={onOpen} onRestart={()=>setState(initialTest)}/>;
-  }
-  const next = () => {
-    if (answers[step] == null) return;
-    if (step + 1 === questions.length) {
-      setState({...state,stage:'result'});
-      window.scrollTo(0,0);
-    } else setState({...state,step:step+1});
-  };
-  const choose = value => {
-    const updated = [...answers];
-    updated[step] = value;
-    setState({...state,answers:updated});
-  };
-  const completed = answers.filter(value => value != null).length;
-  return <section className="question-panel glass" data-spotlight>
-    <div className="eyebrow"><Compass size={16}/> ПРОФОРИЕНТАЦИЯ</div>
-    <div className="progress-label"><span>Вопрос {step+1} из {questions.length}</span><span>Отвечено {completed} из {questions.length}</span></div>
-    <progress value={completed} max={questions.length} aria-label="Доля отвеченных вопросов"/>
-    <h1 ref={title} tabIndex={-1} id="question-title" key={step}>{questions[step][1]}</h1>
-    <div className="answer-list" role="radiogroup" aria-labelledby="question-title">{options.map((option,index)=>
-      <label className={'answer ' + (answers[step] === index ? 'chosen' : '')} key={option}>
-        <input type="radio" name={'question-'+step} checked={answers[step] === index} onChange={() => choose(index)}/>
-        <span className="answer-mark" aria-hidden="true"/>{option}</label>)}</div>
-    <div className="question-actions">
-      <button className="button secondary" disabled={step===0} onClick={()=>setState({...state,step:step-1})}><ArrowLeft size={18}/> Назад</button>
-      <button className="button primary" disabled={answers[step] == null} onClick={next}>{step+1===questions.length ? 'Показать результат' : 'Далее'} <ArrowRight size={18}/></button>
-    </div>
-  </section>;
-}
-
-function Results({result,title,onRestart,onOpen}) {
-  const {best,second,scores,balanced,recommendations} = result;
-  const pressure = scores.composure < 38
-    ? 'При жёстких сроках вам может помочь заранее разбить работу на этапы и договориться о поддержке.'
-    : scores.composure > 67
-      ? 'По вашим ответам, вам довольно комфортно перестраивать план под давлением и действовать без полной информации.'
-      : 'По вашим ответам, реакция на давление зависит от ситуации. Понятные приоритеты могут облегчить работу при резких изменениях.';
-  return <>
-    <section className="results-hero glass" data-spotlight>
-      <div className="eyebrow"><Sparkles size={16}/> РЕЗУЛЬТАТ ПРОФОРИЕНТАЦИИ</div>
-      <h1 tabIndex={-1} ref={title}>{balanced ? 'Гибкий профиль интересов' : traits[best].label}</h1>
-      <p>{balanced ? 'Ваши ответы показывают близкий интерес к нескольким типам задач. Попробуйте сопоставить занятия по рекомендованным программам.' : traits[best].what}</p>
-      <p><b>{traits[second].label}.</b> {traits[second].what}</p>
-      <p>{pressure}</p>
-      <p><b>Что попробовать.</b> {traits[best].try}</p>
-      <button className="button secondary" onClick={onRestart}><RotateCcw size={17}/> Пройти заново</button>
-    </section>
-    <Reveal><section className="score-section glass" data-spotlight>
-      <h2>Ваши интересы и стиль работы</h2>
-      <div className="score-grid">{Object.entries(traits).map(([key,trait])=><div key={key}>
-        <div className="score-label"><span>{trait.label}</span><b>{scores[key]} / 100</b></div>
-        <progress max="100" value={scores[key]} aria-label={trait.label}/>
-      </div>)}</div>
-      <p className="muted">Самооценка по вашим ответам. Баллы показывают предпочтения, а не уровень способностей.</p>
-    </section></Reveal>
-    <div className="section-heading"><h2>Подходящие специальности</h2><p>По каждой специальности можно открыть программы и кампусы.</p></div>
-    <div className="recommendations">{recommendations.map(({major,schools})=><Reveal key={major.id}>
-      <article className="recommendation glass" data-spotlight>
-        <button className="recommendation-title" onClick={()=>onOpen('major',major.id)}><MajorGlyph major={major}/><h3>{major.name}</h3><ArrowDot/></button>
-        <p>{major.description}</p><h4>Где учиться</h4>
-        <div className="detail-links">{schools.map(university=><UniversityLink key={university.id} university={university} onOpen={onOpen}/>)}</div>
-      </article>
-    </Reveal>)}</div>
-  </>;
+import {questions,sections,options,traits,analyzeCareer} from '../data/career';
+import {UniversityLink} from './details';
+export const initialTest={answers:[],step:0,mode:'intro'};
+export function CareerTest({state=initialTest,setState,onOpen}){
+ const {step,answers,mode}=state;
+ const section=Math.floor(step/30);
+ function move(patch){setState({...state,...patch});window.scrollTo(0,0)}
+ if(mode==='intro')return <section className="survey">
+  <small className="eyebrow">Профориентация / 120 вопросов</small><h1>Что вам подходит?</h1>
+  <p>Четыре раздела по 30 вопросов. Выбирайте, насколько каждое утверждение похоже на вас. Ответы сохраняются на этом устройстве.</p>
+  {sections.map((s,i)=><div className="meter" key={s}><b>0{i+1}　{s}</b><span>{Math.min(30,Math.max(0,answers.length-i*30))} / 30</span></div>)}
+  <button className="button primary" onClick={()=>move({mode:'quiz'})}>{answers.length?'Продолжить':'Начать'}</button>
+ </section>
+ if(mode==='result'){
+  const {scores,ranked,parts,recommendations,places}=analyzeCareer(answers);
+  const [first,second]=ranked;
+  return <section className="survey">
+   <small className="eyebrow">Ваш разбор / 120 из 120</small>
+   <h1>{scores[first]-scores[ranked.at(-1)]<10?'Разносторонний профиль':traits[first].label}</h1>
+   {new Set(answers).size===1&&<p role="status">Все ответы одинаковые, поэтому направления ниже — примеры для сравнения. Для более точного подбора пересмотрите ответы.</p>}
+   <p>Это карта предпочтений по вашим ответам, а не измерение способностей. {scores[first]>=60?traits[first].what:'Нет явно выраженного ведущего интереса. Начните с двух разных проб.'} {scores[second]>=60&&traits[second].what}</p>
+   {Object.entries(scores).map(([k,v])=><div className="meter" key={k}><span>{traits[k].label}</span><progress max="100" value={v}/><b>{v}/100</b></div>)}
+   <h2>Как вам удобнее работать</h2>
+   {parts.slice(0,3).map((part,i)=>{
+    const keys=ranked.slice().sort((a,b)=>part[b]-part[a]);
+    return <p key={i}><b>{sections[i]} · </b>{part[keys[0]]===part[keys.at(-1)]?'Нет выраженного приоритета':traits[keys[0]].label+' и '+traits[keys[1]].label.toLowerCase()}</p>
+   })}
+   <p>{scores.composure>=65?'Попробуйте короткий проект с меняющимися вводными и публичной защитой.':scores.composure<40?'Начните с проекта с понятным брифом, запасом времени и регулярной обратной связью.':'Попробуйте чередовать спокойную подготовку и короткие командные спринты.'}</p>
+   <h2>Учебная среда</h2><p>{places.length?places.join(' · ')+'. При совпадении программы эти регионы показаны первыми.':'Явного предпочтения региона нет. Сравните страны по языку и учебным планам.'} Культурные интересы не влияют на выбор профессии.</p>
+   <h2>Четыре направления для пробы</h2>
+   {recommendations.map(({major,schools})=><article key={major.id} className="folio-box">
+    <button className="text-link" onClick={()=>onOpen('major',major.id)}>{major.ru} ↗</button>
+    <p>{major.description} Здесь пригодятся {major.traits.map(t=>traits[t].label.toLowerCase()).join(' и ')}.</p>
+    {schools.map(u=><UniversityLink key={u.id} university={u} onOpen={onOpen}/>)}
+   </article>)}
+   <p>{traits[first].try}</p><div className="platform-actions"><a className="button primary" href="#lab">К практике</a>
+   <button className="button secondary" onClick={()=>move({mode:'quiz',step:119})}>Изменить ответы</button>
+   <button className="pill" onClick={()=>confirm('Начать заново и очистить ответы?')&&move(initialTest)}>Пройти заново</button></div>
+  </section>
+ }
+ function answer(v){
+  const next=[...answers]; next[step]=v;
+  move({answers:next,step:Math.min(119,step+1),mode:step===119?'result':'quiz'});
+ }
+ return <section className="survey">
+  <div className="meter"><b>{section+1} / 4 · {sections[section]}</b><span>{step%30+1} из 30</span></div>
+  <progress value={step+1} max={120}/><h2 aria-live="polite">{questions[step][1]}</h2>
+  <div className="answers">{options.map((o,i)=><button key={i} aria-pressed={answers[step]===i} onClick={()=>answer(i)}>{o}<span>{i+1}</span></button>)}</div>
+  <div className="platform-actions"><button className="pill" disabled={!step} onClick={()=>move({step:step-1})}>Назад</button><button className="pill" onClick={()=>move({mode:'intro'})}>Сделать паузу</button>
+  {answers.length===120&&<button className="pill" onClick={()=>move({mode:'result'})}>К результатам</button>}</div>
+ </section>
 }

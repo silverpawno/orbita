@@ -1,25 +1,3 @@
-:root[data-theme=space]{
- --bg:#030509;--glass:#101621cc;--surface:#161e29;--surface-deep:#070b11;--modal:#10151f;
- --nav:#04070bdc;--platform-hero:#0a1019;--platform-accent:#b9daf9;--line:#b8d5ff24;--muted:#abb9c9;--soft:#d4dce6
-}
-[data-theme=space] body{background:url('./stars.svg') fixed,radial-gradient(ellipse at 85% 12%,#152234,transparent 51%) fixed,var(--bg)}
-.atlas-hero .hero-main{display:block}
-.hero-content{position:relative;isolation:isolate;overflow:hidden}
-.orbital-art{position:absolute;inset:0 0 0 auto;width:52%;z-index:-1;background:center 48%/cover url('/assets/campuses/mit-2.webp');filter:grayscale(1) contrast(1.12);mask-image:linear-gradient(90deg,transparent,#000 45%);opacity:.85;pointer-events:none}
-.hero-content::after,.platform-intro::after,.page-hero::after,.member-hero::after{content:'';position:absolute;inset:0 0 0 auto;width:47%;background:center/cover no-repeat url('./orbit.svg');pointer-events:none;opacity:.36;z-index:-1}
-.platform-intro,.page-hero,.member-hero{position:relative;isolation:isolate;overflow:hidden}
-.platform-intro::after,.member-hero::after,.page-hero::after{width:38%;opacity:.24;mask-image:linear-gradient(90deg,transparent,#000)}
-[data-theme=light] :is(.hero-content,.platform-intro,.member-hero,.page-hero)::after{filter:invert(1)}
-[data-theme=space] .orbital-art{background:center/auto url('./stars.svg'),radial-gradient(circle at 50% 50%,#192b40,transparent 60%);filter:none}
-[data-theme=space] .hero-content::after{opacity:1;background-size:contain}
-.art-credit{position:absolute;right:10px;bottom:10px;color:white;background:#07090cbc;padding:4px 7px;border-radius:5px;font-size:10px}
-.art-credit a:hover{text-decoration:underline}
-[data-theme=space] .art-credit{display:none}
-.atlas-hero .atlas-metrics{grid-template-rows:auto;grid-template-columns:repeat(4,1fr);border:0;border-top:1px solid var(--line)}
-.atlas-metrics>div+div{border:0;border-left:1px solid var(--line)}
-.atlas-metrics>div{padding:14px 24px}
-.atlas-metrics dd{font-size:30px}
-.atlas-more{display:flex;margin:22px auto}
 .atlas-ru{color:var(--platform-accent);font-size:12px}
 .plate{height:145px;position:relative;overflow:hidden;border-radius:12px;margin-top:14px}
 .campus-cover .plate{height:100%;border-radius:0;margin:0}

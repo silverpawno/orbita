@@ -3,16 +3,6 @@
   --surface-deep:#131b25; --modal:#18212d; --platform-hero:#172230; --platform-accent:#b8d7f2;
   --platform-line:#8cb8dc4d; --muted:#a7b5c6; --soft:#d9e3ef;
 }
-:root[data-theme="paper"] {
-  color-scheme:light;
-  --bg:#f1ede5; --text:#252218; --nav:rgba(241,237,229,.94); --glass:rgba(255,253,248,.82);
-  --surface:#efe9dd; --surface-deep:#f5f1e9; --modal:#fdfaf2; --line:#51452a26;
-  --strong-line:#51452a50; --inset:#51452a0c; --rim:#fffefbdd; --muted:#635b48; --muted-strong:#504736;
-  --soft:#3f382d; --accent:#292318; --accent-strong:#453c2b; --accent-ink:#fff9ee;
-  --focus:#5d4c32; --spot:#6a4b1920; --spot-edge:#6a4b1940;
-  --accent-surface:#51452a17; --platform-hero:#e9e4d8; --platform-accent:#67532f; --platform-line:#715a3c50;
-  --platform-tint:#8a72431a; --warm:#78542f; --warm-line:#a2784d80;
-}
 .member-hero { display:flex; align-items:center; justify-content:space-between; gap:14px; border-radius:14px; padding:clamp(16px,3vw,34px); background:var(--platform-hero); }
 .member-identity,.member-hero .platform-actions { display:flex; align-items:center; gap:12px; min-width:0; }
 .member-identity > div { min-width:0; }

@@ -1,3 +1,4 @@
+import {moreSubjects} from './atlas.js';
 export const fields = {
   tech: { label: 'Технологии', color: 'violet' },
   engineering: { label: 'Инженерия', color: 'blue' },
@@ -28,7 +29,7 @@ const entries = [
   ['edu','Education Studies','Исследования в образовании','society','book','Как люди учатся и как лучше проектировать образовательные программы.','people creative',['Instructional Designer|23–105','Education Researcher|23–100','Learning Experience Designer|26–115','Education Program Manager|25–110']],
 ];
 
-export const majors = entries.map(([id,name,ru,field,icon,description,traits,roles]) => ({
+export const majors = entries.concat(moreSubjects).map(([id,name,ru,field,icon,description,traits,roles]) => ({
   id,name,ru,field,icon,description,traits:traits.split(' '),
   roles:roles.map(role => { const [title,salary] = role.split('|'); return {title,salary}; }),
 }));

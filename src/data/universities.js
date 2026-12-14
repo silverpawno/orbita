@@ -1,4 +1,15 @@
+import {additions} from './atlas.js';
 export const countries = {
+  tr:{name:'Турция',flag:'🇹🇷',hot:false},
+  pt:{name:'Португалия',flag:'🇵🇹',hot:false},
+  es:{name:'Испания',flag:'🇪🇸',hot:false},
+  fr:{name:'Франция',flag:'🇫🇷',hot:false},
+  pl:{name:'Польша',flag:'🇵🇱',hot:false},
+  hu:{name:'Венгрия',flag:'🇭🇺',hot:false},
+  uz:{name:'Узбекистан',flag:'🇺🇿',hot:false},
+  cn:{name:'Китай',flag:'🇨🇳',hot:true},
+  ru:{name:'Россия',flag:'🇷🇺',hot:false},
+  kz:{name:'Казахстан',flag:'🇰🇿',hot:true},
   us:{name:'США', flag:'🇺🇸',hot:true},
   gb:{name:'Великобритания',flag:'🇬🇧',hot:true},
   ca:{name:'Канада',flag:'🇨🇦',hot:true},
@@ -45,6 +56,6 @@ export const universities = entries.map(([id,name,short,country,city,address,ran
       ? 'На части творческих программ может потребоваться портфолио или вступительное задание.'
       : 'По условиям программы могут потребоваться эссе, рекомендации, тест или собеседование.',
   ],
-}));
+})).concat(additions);
 export const universityById = Object.fromEntries(universities.map(university => [university.id, university]));
 export const universitiesForMajor = id => universities.filter(university => university.programs.includes(id));

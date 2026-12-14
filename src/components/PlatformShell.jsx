@@ -1,9 +1,9 @@
 import { useDeferredValue, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Bookmark, BookOpen, CalendarDays, Compass, FlaskConical, GraduationCap, House, LayoutGrid, Search, Target, Trophy, UserRound } from 'lucide-react';
+import { Newspaper, School, ArrowRight, ArrowUpRight, Bookmark, BookOpen, CalendarDays, Compass, FlaskConical, GraduationCap, House, LayoutGrid, Search, Target, Trophy, UserRound } from 'lucide-react';
 import { m } from 'framer-motion';
 import { awards } from '../data/awards';
 import { majors } from '../data/majors';
-import { universities } from '../data/universities';
+import { countries, universities } from '../data/universities';
 import { careers, dateLabel, eligible, fields, opportunities, opportunityStatus, rankMatches } from '../data/platform';
 import { labs } from '../data/labs';
 import { applicationStages, careerGoals, memberName } from '../data/workspace';
@@ -12,11 +12,17 @@ import { Empty, LinkRow } from './platform-ui';
 
 export const platformNav = [
   ['home','Главная',House], ['opportunities','Возможности',LayoutGrid], ['lab','Практика',FlaskConical],
-  ['careers','Карьера',Compass], ['portfolio','Портфолио',UserRound],
+  ['careers','Карьера',Compass], ['portfolio','Портфолио',UserRound], ['discussion','Обсуждение',Newspaper],
 ];
 
 export function PlatformNav({page,onNavigate}) {
   const menu = useRef(null);
+  const nav=useRef(null);
+  useEffect(()=>{
+    const bar=nav.current, current=bar?.querySelector('a.active');
+    if(current && bar.scrollWidth>bar.clientWidth)
+      bar.scrollLeft+=current.getBoundingClientRect().left-bar.getBoundingClientRect().left-(bar.clientWidth-current.offsetWidth)/2;
+  },[page]);
   useEffect(()=>{
     const outside = event=>{if(menu.current?.open && !menu.current.contains(event.target)) menu.current.open=false;};
     const escape = event=>{
@@ -29,9 +35,9 @@ export function PlatformNav({page,onNavigate}) {
     document.addEventListener('keydown',escape);
     return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
   },[]);
-  const library = ['majors','universities','awards','test'].includes(page);
+  const library = ['majors','universities','colleges','awards','test'].includes(page);
   return <div className="platform-nav-row frame">
-    <nav aria-label="Главная навигация" className="platform-nav">
+    <nav ref={nav} aria-label="Главная навигация" className="platform-nav">
       {platformNav.map(([id,label,Icon])=><a key={id} href={'#'+id} className={page===id?'active':''}
         aria-current={page===id?'page':undefined} onClick={event=>onNavigate(event,id)}>
         <Icon size={16}/><span>{label}</span>{page===id && <m.span className="nav-marker" layoutId="platform-nav-marker"/>}
@@ -40,7 +46,7 @@ export function PlatformNav({page,onNavigate}) {
     <details className="library-menu" ref={menu}>
       <summary className={library?'selected':''}><BookOpen size={16}/> Библиотека</summary>
       <div className="library-options glass">
-        {[['majors','Специальности',BookOpen],['universities','Университеты',GraduationCap],['awards','Олимпиады',Trophy],['test','Профориентация',Target]].map(([id,label,Icon])=>
+        {[['majors','Специальности',BookOpen],['universities','Университеты',GraduationCap],['colleges','Колледжи',School],['awards','Олимпиады',Trophy],['test','Профориентация',Target]].map(([id,label,Icon])=>
           <a key={id} href={'#'+id} aria-current={page===id?'page':undefined} onClick={event=>{event.currentTarget.closest('details').open=false;onNavigate(event,id);}}><Icon size={16}/> {label}</a>
         )}
       </div>
@@ -51,13 +57,13 @@ export function PlatformNav({page,onNavigate}) {
 const hits = [
   ...platformNav.map(([id,title,icon])=>({id,kind:'page',title,note:'Раздел',icon})),
   {id:'profile',kind:'page',title:'Мой профиль',note:'Раздел · личные данные и фото',icon:UserRound},
-  ...[['majors','Специальности',BookOpen],['universities','Университеты',GraduationCap],['awards','Олимпиады',Trophy],['test','Профориентация',Target]]
+  ...[['majors','Специальности',BookOpen],['universities','Университеты',GraduationCap],['colleges','Колледжи',School],['awards','Олимпиады',Trophy],['test','Профориентация',Target]]
     .map(([id,title,icon])=>({id,kind:'page',title,note:'Библиотека',icon})),
   ...opportunities.map(record=>({id:record.id,kind:'opportunity',title:record.title,note:'Возможность · '+record.country,extra:record.summary,icon:LayoutGrid})),
   ...labs.map(record=>({id:record.id,kind:'lab',title:record.title,note:'Кейс · '+fields[record.field],extra:record.role+' '+record.scenario,icon:FlaskConical})),
   ...careers.map(record=>({id:record.id,kind:'career',title:record.title,note:'Профессия · '+fields[record.field],extra:record.summary,icon:Compass})),
   ...majors.map(record=>({id:record.id,kind:'major',title:record.name,note:'Специальность · '+record.ru,icon:BookOpen})),
-  ...universities.map(record=>({id:record.id,kind:'university',title:record.name,note:'Университет · '+record.city,extra:record.short,icon:GraduationCap})),
+  ...universities.map(record=>({id:record.id,kind:'university',title:record.name,note:(record.college?'Колледж':'Университет')+' · '+record.city,extra:record.short+' '+countries[record.country].name,icon:GraduationCap})),
   ...awards.map(record=>({id:record.id,kind:'award',title:record.name,note:'Олимпиада · '+record.level,extra:record.short,icon:Trophy})),
 ];
 
@@ -71,7 +77,7 @@ export function GlobalSearch({onOpen,onNavigate,rememberedQuery}) {
     const rank = item => item.title.toLocaleLowerCase('ru')===normalized ? 2 : Number(item.title.toLocaleLowerCase('ru').includes(normalized));
     return rank(b)-rank(a);
   }) : hits.filter(item=>item.kind==='page');
-  const items = filtered.slice(0,normalized?18:10);
+  const items = filtered.slice(0,normalized?40:16);
   function choose(item) {if(item.kind==='page') onNavigate(item.id); else onOpen(item.kind,item.id);}
   return <>
     <h2 id="dialog-title">Поиск по Beyonders</h2>
@@ -136,6 +142,7 @@ export function Dashboard({account,workspace,onNavigate,onOpen,guestLanding}) {
         <ArrowUpRight size={20} className="feature-arrow"/>
       </button>
     </header>
+    <Shortcuts go={onNavigate}/>
     <div className="dashboard-stats">
       <button onClick={()=>onNavigate('opportunities','saved')}><Bookmark size={18}/><strong>{saved.length}</strong><span>Сохранено</span></button>
       <button onClick={()=>onNavigate('lab','drafts')}><FlaskConical size={18}/><strong>{unfinished.length}</strong><span>В работе</span></button>
@@ -170,4 +177,11 @@ export function Dashboard({account,workspace,onNavigate,onOpen,guestLanding}) {
       </Panel></div>
     </div>
   </div>;
+}
+
+export function Shortcuts({go}){
+  return <div className="home-entry-strip atlas-links">
+    {[['universities','Университеты',GraduationCap],['colleges','Колледжи',School],['discussion','Обсуждение',Newspaper]].map(([id,label,Icon])=>
+      <button key={id} className="glass" onClick={()=>go(id)}><Icon size={19}/><strong>{label}</strong><ArrowUpRight size={16}/></button>)}
+  </div>
 }

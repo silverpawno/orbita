@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, ChevronDown, CircleUserRound, Compass, Layers3, Moon, Search, Sun, SwatchBook } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, CircleUserRound, Compass, Layers3, Moon, Search, Sun, Orbit } from 'lucide-react';
 import '@fontsource-variable/manrope';
 import './styles/main.css';
 import './styles/details.css';
@@ -21,6 +21,9 @@ import { labs } from './data/labs';
 import { memberName, toggleValue, useWorkspace } from './data/workspace';
 import { Dashboard, GlobalSearch, PlatformNav, platformNav } from './components/PlatformShell';
 
+import './styles/orbit.css';
+import { Shortcuts } from './components/PlatformShell';
+const Journal=lazy(()=>import('./components/Journal'));
 const loadOpportunities = () => import('./components/Opportunities');
 const loadLabs = () => import('./components/ExperienceLab');
 const loadCareers = () => import('./components/CareerExplorer');
@@ -41,7 +44,7 @@ const PortfolioPreview = lazyView(loadPortfolio,'PortfolioPreview');
 const ProfilePage = lazyView(loadProfile,'ProfilePage');
 
 const sitePages = new Set(['profile',...Object.keys(pages),...platformNav.map(([id])=>id)]);
-const catalogPages = ['majors','universities','awards'];
+const catalogPages = ['majors','universities','colleges','awards'];
 const findCareer = id => careers.find(career=>career.id===id);
 const findLab = id => labs.find(lab=>lab.id===id);
 
@@ -56,7 +59,7 @@ const themes = {
   dark:{label:'Тёмная',icon:Moon,background:'#09090b'},
   light:{label:'Светлая',icon:Sun,background:'#f5f5f4'},
   slate:{label:'Сланец',icon:Layers3,background:'#0e131b'},
-  paper:{label:'Бумага',icon:SwatchBook,background:'#f1ede5'},
+  space:{label:'Космос',icon:Orbit,background:'#030509'},
 };
 
 const subpages = {
@@ -120,7 +123,7 @@ function App() {
   const [stack,setStack] = useState([]);
   const [theme,setTheme] = useState(()=>{
     const saved = readLocal('theme','dark');
-    if (saved==='winter') return 'paper';
+    if (saved==='winter'||saved==='paper') return 'space';
     if (saved==='halloween') return 'slate';
     return Object.hasOwn(themes,saved)?saved:'dark';
   });
@@ -274,14 +277,12 @@ function App() {
   const catalog = catalogPages.includes(catalogPage) && <>
     {catalogPage==='majors' ? <AtlasHero onExplore={showCatalog} onTest={()=>navigate('test')} search={search}
       onOpportunities={page==='home'?()=>navigate('opportunities'):undefined}/> : <PageHero page={catalogPage}/>}
-    {page==='home' && <div className="home-entry-strip">
-      {platformNav.slice(1,4).map(([id,label,Icon])=><button className="glass" key={id} onClick={()=>navigate(id)}><Icon size={18}/><strong>{label}</strong><ArrowUpRight size={16}/></button>)}
-    </div>}
+    {page==='home' && <Shortcuts go={navigate}/>}
     <section className="catalog-section" ref={catalogRef} aria-labelledby="catalog-title">
       {catalogPage!=='majors' && search}
       <div className="section-heading">
-        <h2 id="catalog-title" tabIndex={-1}>{catalogPage==='majors'?'Каталог специальностей':catalogPage==='universities'?'Каталог университетов':'Каталог соревнований'}</h2>
-        <p>{catalogPage==='majors'?'Посмотрите, что изучают, кем работают и где можно поступить.':catalogPage==='universities'?'Рейтинг и процент поступления представлены как демоданные.':'Выберите уровень и узнайте, где проверить условия отбора и точные сроки.'}</p>
+        <h2 id="catalog-title" tabIndex={-1}>{catalogPage==='majors'?'Каталог специальностей':catalogPage==='universities'?'Каталог университетов':catalogPage==='colleges'?'Каталог колледжей':'Каталог соревнований'}</h2>
+        <p>{catalogPage==='majors'?'Посмотрите, что изучают, кем работают и где можно поступить.':catalogPage==='universities'||catalogPage==='colleges'?'Программы и показатели приёма — примеры. Проверяйте условия у учебного заведения.':'Выберите уровень и узнайте, где проверить условия отбора и точные сроки.'}</p>
       </div>
       <Catalog page={catalogPage} {...current} setCategory={category=>updateFilter({category})} setSort={sort=>updateFilter({sort})}
         reset={()=>updateFilter(defaults)} onOpen={open}/>
@@ -305,6 +306,7 @@ function App() {
           <Suspense fallback={<Loading/>}>
             {page==='home' && <Dashboard account={account} workspace={workspace} onNavigate={navigate} onOpen={open} guestLanding={catalog}/>}
             {catalogPages.includes(page) && catalog}
+            {page==='discussion' && <Journal key={account?.id} account={account}/>}
             {page==='test' && <CareerTest state={test} setState={setTest} onOpen={open}/>}
             {page==='opportunities' && <Opportunities initialTab={subpage} workspace={workspace} onSave={toggleSaved} onOpen={open}
               onPortfolio={()=>navigate('portfolio')} onArchive={()=>navigate('awards')}/>}
@@ -341,7 +343,7 @@ function App() {
       {active.kind==='career-field' && <CareerChooser title="Профессии направления" items={careers.filter(career=>career.field===active.id)} onOpen={open}/>}
       {active.kind==='career-major' && <CareerChooser title="Связанные профессии" items={careers.filter(career=>career.majors.includes(active.id))} onOpen={open}/>}
       {active.kind==='portfolio-preview' && <PortfolioPreview account={account} workspace={workspace} onOpen={open}/>}
-      {active.kind==='major' && <MajorDetail major={majorById[active.id]} onOpen={open}/>}
+      {active.kind==='major' && <MajorDetail key={active.id} major={majorById[active.id]} onOpen={open}/>}
       {active.kind==='university' && <UniversityDetail university={universityById[active.id]} onOpen={open}/>}
       {active.kind==='award' && <AwardDetail award={awards.find(award=>award.id===active.id)} onOpen={open}/>}
       {active.kind==='account' && (account ? <ProfilePanel account={account} profile={workspace.profile} onUpdate={updateProfile} onLogout={logout}/> : <AuthPanel onLogin={login}/>)}

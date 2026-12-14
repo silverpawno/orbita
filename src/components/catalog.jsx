@@ -1,3 +1,5 @@
+import {useState,useEffect} from 'react';
+import {Plate} from './Plate';
 import { ArrowRight, BookOpen, BriefcaseBusiness, Compass, Flame, GraduationCap, MapPin, Trophy } from 'lucide-react';
 import { fields, majors, majorById } from '../data/majors';
 import { countries, universities, universitiesForMajor } from '../data/universities';
@@ -8,13 +10,15 @@ import { ArrowDot, EmptyState, MajorGlyph, Reveal, campusAsset, matches } from '
 export const pages = {
   majors:{label:'Специальности',title:'Найдите своё направление',description:'Изучите программы, профессии и университеты по всему миру.',search:'Поиск специальности или профессии', icon:BookOpen},
   universities:{label:'Университеты',title:'Университеты мира',description:'Сравните программы, кампусы, конкурс и возможности финансирования.',search:'Поиск по вузу, стране или программе…', icon:GraduationCap},
+  colleges:{label:'Колледжи',title:'Колледжи и политехникумы',description:'Изучите прикладные направления. Уровень образования и условия поступления различаются по странам.',search:'Колледж, город или специальность…',icon:GraduationCap},
   awards:{label:'Олимпиады',title:'Награды и олимпиады',description:'Международные соревнования и проекты для школьников и студентов.',search:'Поиск по названию, уровню или специальности…', icon:Trophy},
   test:{label:'Профориентация',title:'Профориентация',icon:Compass},
 };
 
 const atlasMetrics = [
   [majors.length, 'Специальностей'],
-  [universities.length, 'Университетов'],
+  [universities.filter(u=>!u.college).length, 'Вузов'],
+  [universities.filter(u=>u.college).length,'Колледжей'],
   [new Set(universities.map(university => university.country)).size, 'Стран'],
 ];
 const russianPlural = new Intl.PluralRules('ru');
@@ -34,7 +38,8 @@ function averageSalary(roles) {
 export function AtlasHero({ onExplore, onTest, search, onOpportunities }) {
   return <section className="atlas-hero glass" aria-labelledby="hero-title">
     <div className="hero-main">
-      <div className="hero-content">
+      <div className="hero-content"><div aria-hidden="true" className="orbital-art"/>
+        <small className="art-credit"><a href={campuses.mit[1].source} target="_blank" rel="noreferrer">MIT · Lucy Li</a> / <a href={campuses.mit[1].license} target="_blank" rel="noreferrer">CC BY-SA 3.0</a> · кадр, ч/б</small>
         <div className="eyebrow hero-eyebrow">Международный атлас образования</div>
         <h1 id="hero-title">Найди своё<br/>направление.</h1>
         <p>{onOpportunities ? 'Найди программу или стажировку, попробуй профессию на практике и собери работы в портфолио.' : 'Сравни специальности и университеты. Узнай, кем можно работать и с чего начать.'}</p>
@@ -73,7 +78,7 @@ export function MajorCard({major,onOpen}) {
       <span className="card-category">{field.label}</span>
       <ArrowDot/>
     </div>
-    <h3>{major.name}</h3>
+    <h3>{major.name}</h3><small className="atlas-ru">{major.ru}</small>
     <p>{major.description}</p>
     <div className="card-foot major-foot">
       <div className="salary-stat">
@@ -82,7 +87,7 @@ export function MajorCard({major,onOpen}) {
       </div>
       <div className="major-counts">
         <span><BriefcaseBusiness size={14}/>{countLabel(major.roles.length,{one:'профессия',few:'профессии',many:'профессий'})}</span>
-        <span><GraduationCap size={14}/>{countLabel(count,{one:'вуз',few:'вуза',many:'вузов'})}</span>
+        <span><GraduationCap size={14}/>{countLabel(count,{one:'место учёбы',few:'места учёбы',many:'мест учёбы'})}</span>
       </div>
     </div>
   </button>;
@@ -93,7 +98,7 @@ function UniversityCard({university,onOpen}) {
   const cover = campuses[university.id]?.[0];
   return <button className={'university-card glass ' + (country.hot ? 'hot' : '')} data-spotlight onClick={() => onOpen('university',university.id)}>
     <div className="campus-cover">
-      {cover && <img src={campusAsset(cover.file)} alt="" loading="lazy"/>}
+      {cover ? <img src={campusAsset(cover.file)} alt="" loading="lazy"/> : <Plate school={university}/>}
     </div>
     <div className="university-card-body">
       <div className="university-heading">
@@ -106,10 +111,10 @@ function UniversityCard({university,onOpen}) {
         {university.programs.slice(0,3).map(id => <span className="tag" key={id}>{majorById[id].name}</span>)}
         {university.programs.length > 3 && <span className="tag">+{university.programs.length-3}</span>}
       </div>
-      <div className="university-metrics">
+      {university.rank ? <div className="university-metrics">
         <span><b>#{university.rank}</b> мировой рейтинг</span>
         <span><b>{university.acceptance}%</b> поступление</span>
-      </div>
+      </div> : <div className="university-metrics"><span>Программ в атласе · {university.programs.length}</span><span>Демо</span></div>}
     </div>
   </button>;
 }
@@ -126,17 +131,23 @@ function AwardCard({award,onOpen}) {
 }
 
 export function Catalog({ page, query, category, sort, setCategory, setSort, reset, onOpen }) {
+  const [limit,more]=useState(18);
+  const [subject,setSubject]=useState('');
+  const schools=page==='universities'||page==='colleges';
+  const pool=schools?universities.filter(u=>!!u.college===(page==='colleges')):[];
+  const clear=()=>{reset();setSubject('')};
+  useEffect(()=>more(18),[page,query,category,sort,subject]);
   let items, options, render;
   if (page === 'majors') {
     items = majors.filter(major => (category === 'all' || major.field === category) &&
       matches(query, major.name,major.ru,major.description,fields[major.field].label,...major.roles.map(role=>role.title)));
     options = Object.entries(fields).map(([value,field]) => ({value,label:field.label}));
     render = major => <MajorCard major={major} onOpen={onOpen}/>;
-  } else if (page === 'universities') {
-    items = universities.filter(u => (category === 'all' || (category === 'hot' && countries[u.country].hot) || category === u.country) &&
+  } else if (schools) {
+    items = pool.filter(u => (!subject||u.programs.includes(subject)) && (category === 'all' || (category === 'hot' && countries[u.country].hot) || category === u.country) &&
       matches(query,u.name,u.short,u.city,countries[u.country].name,...u.programs.flatMap(id => [majorById[id].name,majorById[id].ru])));
-    if (sort === 'rank') items.sort((a,b) => a.rank - b.rank);
-    if (sort === 'rate') items.sort((a,b) => b.acceptance - a.acceptance);
+    if (sort === 'rank') items.sort((a,b) => (a.rank??Infinity) - (b.rank??Infinity));
+    if (sort === 'rate') items.sort((a,b) => (b.acceptance??-1) - (a.acceptance??-1));
     options = [{value:'hot',label:'Популярные',hot:true}];
     render = university => <UniversityCard university={university} onOpen={onOpen}/>;
   } else {
@@ -153,20 +164,25 @@ export function Catalog({ page, query, category, sort, setCategory, setSort, res
           <button key={value} className={'pill ' + (hot ? 'warm ' : '') + (category === value ? 'active' : '')}
             aria-pressed={category === value} onClick={() => setCategory(value)}>{hot && <Flame size={15}/>} {label}</button>)}
       </div>
-      {page === 'universities' && <div className="selects">
+      {schools && <div className="selects">
         <select aria-label="Страна" value={['all','hot'].includes(category) ? 'all' : category} onChange={event=>setCategory(event.target.value)}>
           <option value="all">Все страны</option>
-          {Object.entries(countries).map(([id,country])=><option key={id} value={id}>{country.name}</option>)}
+          {Object.entries(countries).filter(([id])=>pool.some(u=>u.country===id)).sort((a,b)=>a[1].name.localeCompare(b[1].name,"ru")).map(([id,country])=><option key={id} value={id}>{country.name}</option>)}
         </select>
-        <select aria-label="Сортировка вузов" value={sort} onChange={event=>setSort(event.target.value)}>
+        <select aria-label="Специальность" value={subject} onChange={e=>setSubject(e.target.value)}>
+          <option value="">Все специальности</option>
+          {majors.filter(m=>pool.some(u=>u.programs.includes(m.id))).sort((a,b)=>a.ru.localeCompare(b.ru,'ru')).map(m=><option key={m.id} value={m.id}>{m.ru}</option>)}
+        </select>
+        {page==='universities' && <select aria-label="Сортировка вузов"  value={sort} onChange={event=>setSort(event.target.value)}>
           <option value="default">По умолчанию</option><option value="rank">По рейтингу</option><option value="rate">По проценту поступления</option>
-        </select>
+        </select>}
       </div>}
       <span className="result-count" aria-live="polite">Найдено {items.length}</span>
     </div>
     {items.length ? <div className="catalog-grid">
-      {items.map(item => <Reveal key={item.id}>{render(item)}</Reveal>)}
-    </div> : <EmptyState onReset={reset}/>}
+      {items.slice(0,limit).map(item => <Reveal key={item.id}>{render(item)}</Reveal>)}
+    </div> : <EmptyState onReset={clear}/>}
+    {items.length>limit && <button className="button secondary atlas-more" onClick={()=>more(limit+18)}>Показать ещё · {items.length-limit}</button>}
   </>;
 }
 

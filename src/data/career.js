@@ -58,9 +58,9 @@ export function analyzeCareer(answers) {
     best, second, scores,
     balanced: scores[best] - scores[ranked.at(-1)] < 13,
     recommendations: top.map(({major}) => {
-      const schools = [...universitiesForMajor(major.id)].sort((a,b) => a.rank - b.rank);
+      const schools = [...universitiesForMajor(major.id)].sort((a,b) => (a.rank??Infinity) - (b.rank??Infinity));
       const mostAccessible = [...schools].sort((a,b) => b.acceptance - a.acceptance)[0];
-      return {major, schools:[...new Set([...schools.slice(0,2),mostAccessible])].filter(Boolean)};
+      return {major, schools:[...new Set([...schools.slice(0,2),schools.find(s=>s.college) ?? mostAccessible])].filter(Boolean)};
     }),
   };
 }
